@@ -1,7 +1,9 @@
 {
-  "name": "planner-webapp",
-  "compatibility_date": "2026-12-23",
-  "assets": {
-    "directory": "./dist"
-  }
+ "name":"daycirclet-sync-dev",
+ "main":"server/public-worker.mjs",
+ "compatibility_date":"2026-12-23",
+ "workers_dev":true,
+ "preview_urls":false,
+ "assets":{"directory":"./dist-public","binding":"ASSETS","run_worker_first":true},
+ "vars":{"SUPABASE_URL":"https://elvhwnebaznwpyhskrlr.supabase.co","SUPABASE_PUBLISHABLE_KEY":"sb_publishable_uAZLyLuu2HLFwMPHp28nDQ_p3kvdIjn"}
 }

@@ -23,3 +23,6 @@ Routes: / (entry), /app/ (Google account), /blank/ (no account), /demo/ (fiction
 - Real Google sign-in and logout on the deployment URL, actual two-device sync, account separation, conflicting edits, offline recovery, mobile notification/browser behavior and all original features need deployed browser testing.
 - Check privacy policy, deletion/export flow, usage limits before public signups. Google OAuth is currently configured for testing.
 - Existing local-only data must be backed up and manually imported into the intended account. Do not clear it.
+
+## Cloudflare branch and configuration
+The development Worker uses `develop` as its production branch in Cloudflare, not the repository default `main`. The default `wrangler.jsonc` and explicit `wrangler.public.jsonc` are aligned on this branch. If an earlier build on `main` failed, use a fresh push on `develop` rather than retrying the old build.
