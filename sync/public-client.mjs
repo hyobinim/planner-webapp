@@ -5,7 +5,7 @@ const prefix='dc_'+ACCOUNT+'_';
 const storage={getItem:k=>window.localStorage.getItem(prefix+k),setItem:(k,v)=>window.localStorage.setItem(prefix+k,v),removeItem:k=>window.localStorage.removeItem(prefix+k)};
 const META='planner_sync_meta_v1', BACKUP='planner_sync_checkpoint_v1', INITIAL_BACKUP='planner_sync_initial_backup_v1', CONFLICT_BACKUP='planner_sync_conflict_backup_v1';
 const $=id=>document.getElementById(id);
-let meta=null, metaUnreadable=false, otherTab=false, busy=false, pending=null, conflict=null, lastInput=Date.now(), retryTimer=null;
+let leaving=false, meta=null, metaUnreadable=false, otherTab=false, busy=false, pending=null, conflict=null, lastInput=Date.now(), retryTimer=null;
 try{meta=JSON.parse(storage.getItem(META)||'null')}catch{metaUnreadable=true}
 const label={categories:'카테고리',templates:'템플릿',routines:'루틴',spCats:'할 일 분류',tokenStats:'분류 학습',bulkOverrides:'분류 규칙',alertOptions:'알림 설정',animation:'애니메이션'};
 function status(s,attention=false){
@@ -61,7 +61,7 @@ function displayConflict(conflicts){
 }
 function clearConflict(){conflict=null;$('syncConflicts').replaceChildren();$('syncResolve').hidden=true}
 async function round({force=false,choices=null,expected=null}={}){
-  if(otherTab||busy||!meta?.enabled)return;
+  if(leaving||otherTab||busy||!meta?.enabled)return;
   if(!navigator.onLine){status('오프라인 · 이 기기에 저장 중',true);return}
   if(conflict&&!choices)return;
   if(!force&&document.visibilityState!=='visible')return;
@@ -70,6 +70,7 @@ async function round({force=false,choices=null,expected=null}={}){
     assertLocalContinuity(storage,meta.base);
     const local=capture(storage), account=meta.account;
     const remote=accountCheck(await api('sync'),account);
+    if(leaving)return;
     if(!Number.isSafeInteger(remote.revision)||remote.revision<meta.revision||(!remote.snapshot&&meta.revision!==0))throw Error('클라우드 저장 기록이 변경되었어요. 데이터 보호를 위해 동기화를 중단합니다.');
     if(expected&&(!same(local,expected.local)||remote.revision!==expected.revision)){clearConflict();status('데이터가 다시 변경되어 비교를 갱신합니다.',true);retrySoon();return}
     const server=remote.snapshot||EMPTY;
@@ -84,6 +85,7 @@ async function round({force=false,choices=null,expected=null}={}){
     let result=remote;
     if(!same(snapshot,server)){
       result=accountCheck(await api('sync',{account,baseRevision:remote.revision,snapshot}),account);
+      if(leaving)return;
       if(result.retry){status('다른 기기가 먼저 저장했어요. 다시 확인합니다.');retrySoon();return}
     }
     const next={enabled:true,account,revision:result.revision,base:snapshot};
@@ -96,7 +98,7 @@ async function round({force=false,choices=null,expected=null}={}){
   }catch(e){status(e.message||'동기화 일시 중지 · 기기 데이터 유지',true)}finally{busy=false}
 }
 async function start(){
-  if(otherTab||busy)return;
+  if(leaving||otherTab||busy)return;
   try{
     if(metaUnreadable)throw Error('기기 연결 정보가 손상되어 데이터 보호를 위해 자동 연결을 중단했어요.');
     const initial=automaticMeta(ACCOUNT,meta);
@@ -128,10 +130,41 @@ function mount(){
   const d=document.createElement('details');d.className='settings-details';
   d.innerHTML='<summary>기기 간 동기화 <span aria-hidden="true">⌄</span></summary><div class="sync-panel"><p id="syncStatus" role="status">자동 연결 확인 중</p><div class="sync-actions"><button id="syncNow" type="button">지금 동기화</button><button id="syncApply" type="button" hidden>변경사항 적용</button></div><div id="syncConflicts"></div><button id="syncResolve" type="button" hidden>선택한 내용 적용</button><button id="syncBackup" type="button">안전 백업 저장</button><p>Google 로그인 시 자동 동기화 · 알림 권한은 기기별로 유지됩니다.</p></div>';
   sheet.append(d);
-  const logout=document.createElement('form');logout.method='POST';logout.action='/api/auth/logout';
-  const btn=document.createElement('button');btn.type='submit';btn.className='w-full rounded-xl border py-2 text-xs';btn.textContent='로그아웃';
-  logout.append(btn);sheet.append(logout);
-  logout.addEventListener('submit',e=>{if(busy||!confirm('로그아웃할까요? 아직 동기화되지 않은 변경사항은 이 기기의 계정별 저장소에 남습니다.'))e.preventDefault()});
+  const accounts=document.createElement('div');
+  accounts.className='dc-account-actions';
+  accounts.style.cssText='display:grid;gap:8px;padding-top:12px;border-top:1px solid #e8e8e8;text-align:center';
+  const accountStatus=document.createElement('p');accountStatus.setAttribute('role','status');
+  accountStatus.style.cssText='font-size:12px;color:#666;margin:0;';accountStatus.hidden=true;
+  const actions=[];
+  function accountAction(path,label,primary){
+    const form=document.createElement('form');form.method='POST';form.action=path;
+    const btn=document.createElement('button');btn.type='submit';btn.textContent=label;
+    btn.style.cssText=primary?'width:100%;padding:10px;border:1px solid #e2e2e2;border-radius:12px;font-size:13px;background:transparent':'padding:6px;background:none;border:0;font-size:12px;color:#666;text-decoration:underline;text-underline-offset:3px';
+    form.append(btn);accounts.append(form);actions.push(btn);
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();if(leaving)return;
+      if(!confirm(primary?'로그아웃할까요? 기존 일정과 계정별 기기 데이터는 유지됩니다.':'다른 Google 계정을 선택할까요? 기존 계정의 일정은 그대로 유지됩니다.'))return;
+      leaving=true;clearTimeout(retryTimer);actions.forEach(b=>b.disabled=true);
+      accountStatus.hidden=false;accountStatus.textContent='계정 연결을 정리하고 있어요.';
+      // A pending sync must finish before switching the shared session cookie.
+      const deadline=Date.now()+10000;
+      while(busy&&Date.now()<deadline)await new Promise(r=>setTimeout(r,100));
+      if(busy){leaving=false;actions.forEach(b=>b.disabled=false);accountStatus.textContent='동기화가 진행 중이에요. 잠시 후 다시 눌러주세요.';return;}
+      // Native same-origin POST retains the existing strict server Origin check.
+      HTMLFormElement.prototype.submit.call(form);
+    });
+  }
+  accountAction('/api/auth/logout','로그아웃',true);
+  accountAction('/api/auth/login','새 계정 만들기 · 다른 Google 계정 사용',false);
+  accounts.append(accountStatus);sheet.append(accounts);
+  // A cached page from a different login cannot submit data to the new account.
+  window.addEventListener('pageshow',async e=>{
+    if(!e.persisted)return;
+    leaving=false;actions.forEach(b=>b.disabled=false);accountStatus.hidden=true;
+    try{const r=await fetch('/api/session',{credentials:'same-origin',cache:'no-store'});
+      if(r.status===401||(r.ok&&(await r.json()).account!==ACCOUNT))location.replace('/');
+    }catch{/* offline; account-scoped local data stays intact */}
+  });
   const settingsButton=$('btnBriefing');
   if(settingsButton){const dot=document.createElement('span');dot.id='syncAttention';dot.hidden=true;dot.setAttribute('aria-hidden','true');dot.style.cssText='display:inline-block;width:6px;height:6px;background:#b87937;border-radius:50%;margin-left:4px;vertical-align:middle';settingsButton.append(dot);const style=document.createElement('style');style.textContent='#syncAttention[hidden]{display:none!important}';document.head.append(style)}
   $('syncNow').onclick=()=>meta?.enabled?round({force:true}):start();

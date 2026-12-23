@@ -11,3 +11,10 @@ The original planner, guest and signed-in app generation, sync client, and datab
 Build: node scripts/build-public.mjs
 Tests: node --test tests/*.test.mjs (29 passing locally).
 Physical iOS/Android visual tests and live deployment verification remain separate release gates.
+
+## Account navigation and expanded product narrative
+- The marketing pages explain the Google account login, optional guest routes, account separation and sync. The origin story contrasts memo-based scheduling with a visual timeline, and development details and planned calendar imports are separate from implemented features.
+- Use same-origin referrer policy on app/marketing responses so native same-origin form POSTs retain the Origin header; cross-origin/null Origin requests remain rejected. See https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy#effect_on_the_origin_header.
+- Signed-in visitors see a small alternative-account action. The existing Google PKCE flow requests an account chooser. Canceling preserves the old session; successful callbacks replace the current browser session. Account data is never copied between Google identities.
+- Logout requests revoke the local session and expire the browser cookies without deleting either local or cloud planner data. A pending sync is allowed to finish before switching, with a bounded wait and retry message; cached pages recheck the current session.
+- 33 local automated tests passed. Real browser logout/re-login and a second authorized Google account must still be validated on the deployed development Worker. Google OAuth testing restrictions still apply.

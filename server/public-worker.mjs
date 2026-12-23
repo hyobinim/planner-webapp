@@ -5,7 +5,7 @@ const cookie=(name,value,age)=>'__Host-dc_'+name+'='+value+'; Path=/; Secure; Ht
 const clear=name=>cookie(name,'',0);
 const parse=req=>Object.fromEntries((req.headers.get('cookie')||'').split(/;\s*/).filter(x=>x.includes('=')).map(x=>[x.slice(0,x.indexOf('=')),x.slice(x.indexOf('=')+1)]));
 function response(body,status=200,cookies=[],extra={}){
-  const h=new Headers({'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer',...extra});
+  const h=new Headers({'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'same-origin',...extra});
   for(const c of cookies)h.append('set-cookie',c);
   return new Response(body,{status,headers:h});
 }
@@ -67,7 +67,7 @@ export function makePublicHandler(requestAuth=fetch){
           try{const active=await session();signedIn=true;refreshed=active.refreshed;}
           catch(e){if(e instanceof AuthError)refreshed=[clear('access'),clear('refresh')];}
         }
-        const cta=signedIn?'<a class="cta" href="/app/">내 플래너 열기</a>':'<form method="post" action="/api/auth/login"><button class="cta" type="submit">Google로 시작하기</button></form>';
+        const cta=signedIn?'<div class="account-entry"><a class="cta" href="/app/">내 플래너 열기</a><form method="post" action="/api/auth/login" class="account-switch"><button type="submit">새 계정 만들기 · 다른 Google 계정</button></form></div>':'<form method="post" action="/api/auth/login"><button class="cta" type="submit">Google로 시작하기</button></form>';
         return response(req.method==='HEAD'?null:(await asset.text()).replace('<!--DC_CTA-->',cta),200,refreshed,{'content-type':'text/html; charset=utf-8'});
       }
       if(!path.startsWith('/api/')&&!['/app','/app/','/app/index.html','/app.html'].includes(path))return response('Not found',404);
