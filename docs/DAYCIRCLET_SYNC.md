@@ -1,0 +1,25 @@
+# daycirclet — Google sign-in & personal sync (development)
+
+This is an integration candidate, not a verified public production release.
+The original index.html and main branch are unchanged.
+
+## Architecture
+Cloudflare Worker serves the static planner, exchanges Google OAuth PKCE codes through Supabase Auth, keeps session tokens in Secure HttpOnly cookies, and makes personal REST requests using the authenticated user's access token. No service-role or Google client secret belongs in GitHub. Supabase PostgreSQL holds one revisioned snapshot per account; RLS restricts access to the authenticated owner. A stale revision results in HTTP 409; conflicting day/setting edits are reviewed rather than silently overwritten. Each signed-in browser account uses its own localStorage prefix. A user first activates sync from Settings; thereafter foreground sync checks every 30 seconds while online. Device-specific notification permissions are not synced.
+
+## Deployment (development only)
+Create a Cloudflare Worker connected to this repo's develop branch.
+Project name: daycirclet-sync-dev.
+Build: node scripts/build-public.mjs
+Deploy: npx wrangler deploy --config wrangler.public.jsonc
+Preview builds off for now; Cloudflare Access off (Supabase Google sign-in is used).
+Enable the production workers.dev route. In Supabase Auth > URL Configuration enter the actual Worker origin as Site URL and the exact origin + /api/auth/callback as an allowed redirect URL. This is separate from the Google Cloud callback configured with the Supabase domain.
+Do not publish the Google OAuth consent configuration or promote main until signed-in tests and privacy review are complete.
+
+Routes: / (entry), /app/ (Google account), /blank/ (no account), /demo/ (fictional university timetable). The visitor routes do not call sync APIs; their browser storage remains independent. Original HTML backups can be imported manually, not uploaded automatically.
+
+## Release gates
+- node --test tests/*.test.mjs (17 passing at implementation)
+- Database migration applied in Planner-sync-dev; cross-account update returned 0 in a rolled-back SQL test.
+- Real Google sign-in and logout on the deployment URL, actual two-device sync, account separation, conflicting edits, offline recovery, mobile notification/browser behavior and all original features need deployed browser testing.
+- Check privacy policy, deletion/export flow, usage limits before public signups. Google OAuth is currently configured for testing.
+- Existing local-only data must be backed up and manually imported into the intended account. Do not clear it.
