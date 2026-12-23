@@ -42,8 +42,11 @@
   document.addEventListener('visibilitychange',schedule);
   document.querySelectorAll('.slide-track').forEach(r=>r.addEventListener('scroll',schedule,{passive:true}));
   schedule();setTimeout(scan,300);setTimeout(scan,1200);
-  const motionControl=document.querySelector('#motionControl');
-  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&motionControl){motionControl.hidden=false;motionControl.addEventListener('click',()=>{const enabled=document.body.classList.toggle('force-motion');motionControl.textContent=enabled?'모션 끄기':'모션 켜기';items.forEach(el=>inside.delete(el));schedule()});}
+  const controls=[document.querySelector('#motionControl'),document.querySelector('#motionControlTop')].filter(Boolean);
+  let motionEnabled=true; // This product presentation is intentionally animated; visible toggle always available.
+  try{motionEnabled=sessionStorage.getItem('dc-landing-motion')!=='off'}catch{}
+  function motionPreference(){document.body.classList.toggle('force-motion',motionEnabled);document.body.classList.toggle('no-motion',!motionEnabled);controls.forEach(c=>{c.hidden=false;c.textContent=motionEnabled?'모션 ON':'모션 OFF';c.setAttribute('aria-pressed',String(motionEnabled))});items.forEach(el=>inside.delete(el));schedule();window.dispatchEvent(new CustomEvent('dc-motion',{detail:motionEnabled}))}
+  controls.forEach(c=>c.addEventListener('click',()=>{motionEnabled=!motionEnabled;try{sessionStorage.setItem('dc-landing-motion',motionEnabled?'on':'off')}catch{}motionPreference()}));motionPreference();
   const rail=document.querySelector('.slide-track');
   document.querySelectorAll('[data-slide]').forEach(btn=>btn.addEventListener('click',()=>rail.scrollBy({left:Number(btn.dataset.slide)*(rail.querySelector('.slide').offsetWidth+16),behavior:'smooth'})));
   const parseBtn=document.querySelector('.parse-btn');

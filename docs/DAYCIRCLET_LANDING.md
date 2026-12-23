@@ -30,3 +30,8 @@ Physical iOS/Android visual tests and live deployment verification remain separa
 - All three use responsive HTML/CSS illustrations (not a flattened design image), viewport-entry motion and horizontal swipe demos. Examples are fictional university schedules, separate from private user data.
 - Expanded external AI plan-import explanation, outfit/meal/memo input and output, and briefing versus schedule-notification examples. Clearly distinguish supported browser notifications from future background push.
 - Existing application, backend, data model and login behavior remain unchanged by this refresh.
+
+## Cinematic feature film
+- 13 viewport-triggered independent live planner scenes use the same public planner source, seeded fictional university records, and document-local memory storage. No actual account or server synchronization is included in the demo frame. Native system notifications are disabled within the showcase; the actual app's built-in preview is used.
+- Replay, pause, and direct interactions are available. D uses dedicated generated orbit and skyline assets, neon architecture, starfields, animated luminous rings and centered feature stations; A and B have distinct lighter and cobalt compositions. Motion is on by default for this expressly animated product presentation, and a visible toggle disables it.
+- Real application routes, source, database and login remain unchanged. The dedicated public /showcase/ asset route serves only the isolated simulation.
