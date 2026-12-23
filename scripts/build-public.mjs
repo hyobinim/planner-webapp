@@ -1,5 +1,6 @@
 import {readFile,mkdir,writeFile,copyFile,rm} from 'node:fs/promises';
-const original=await readFile('index.html','utf8');
+import {patchPublicUi} from './public-ui-fixes.mjs';
+const original=patchPublicUi(await readFile('index.html','utf8'));
 const seed=await readFile('demo/seed.js','utf8');
 const brand=html=>html.replace('<title>PLANNER</title>','<title>daycirclet</title>').replace('>PLANNER</h1>','>daycirclet</h1>');
 const scope=(html,prefix)=>html.replace(/(['"])(planner_[A-Za-z0-9_]+)\1/g,(_,q,k)=>q+prefix+k+q);
