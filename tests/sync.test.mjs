@@ -82,3 +82,28 @@ test('real RSA signature verification rejects forged, wrong audience and expired
  const forged=valid.split('.');forged[1]=enc({...claims,sub:'forged'});
  await assert.rejects(verifyAccess(request(forged.join('.')),env,keys));
 });
+test('public identity adapter isolates verified users and fails closed',async()=>{
+ const {verifyPublicAccount}=await import('../server/public-identity.mjs');
+ const config={SUPABASE_URL:'https://sample.supabase.co',SUPABASE_PUBLISHABLE_KEY:'test-public-key'};
+ const req=new Request('https://planner.example/api/sync',{headers:{authorization:'Bearer fake.test.token'}});
+ const fakeUser=id=>async(url,options)=>{assert.equal(url,'https://sample.supabase.co/auth/v1/user');assert.equal(options.headers.authorization,'Bearer fake.test.token');return Response.json({role:'authenticated',id})};
+ const first=await verifyPublicAccount(req,config,fakeUser('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'));
+ const second=await verifyPublicAccount(req,config,fakeUser('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'));
+ assert.notEqual(first.owner,second.owner);
+ await assert.rejects(verifyPublicAccount(req,config,async()=>new Response('',{status:401})));
+ await assert.rejects(verifyPublicAccount(new Request('https://planner.example'),config,fakeUser('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')));
+});
+test('guest seed uses fictional data and does not touch production storage',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const {runInNewContext}=await import('node:vm');
+ const src=await readFile(new URL('../demo/seed.js',import.meta.url),'utf8');
+ const values=new Map([['planner_universal_v2','personal-existing']]);
+ const localStorage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
+ runInNewContext(src,{localStorage});
+ assert.equal(values.get('planner_universal_v2'),'personal-existing');
+ const days=JSON.parse(values.get('planner_demo_planner_universal_v2'));
+ assert.equal(days.length,8);assert.ok(days[3].items.some(x=>x.title==='경제학 강의'));
+ assert.ok(days[3].studyPlan.some(x=>x.linkedGroupId));
+ const saved=values.get('planner_demo_planner_universal_v2');
+ runInNewContext(src,{localStorage});assert.equal(values.get('planner_demo_planner_universal_v2'),saved);
+});
