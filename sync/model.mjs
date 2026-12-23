@@ -79,3 +79,19 @@ export function storageUpdates(storage,snap){
   for(const name of FIELDS)updates[KEYS[name]]=Object.hasOwn(snap.settings,name)?JSON.stringify(snap.settings[name]):null;
   return updates;
 }
+
+// A new device has no common ancestor. Never infer cloud deletions from an empty device.
+export function automaticMeta(account, previous){
+  if(typeof account!=='string'||!account)throw Error('계정 확인 필요');
+  if(previous===null||previous===undefined)return {enabled:true,account,revision:0,base:clone(EMPTY)};
+  if(previous.account!==account||!Number.isSafeInteger(previous.revision)||previous.revision<0)throw Error('동기화 연결 정보 확인 필요');
+  validateSnapshot(previous.base);
+  return {...previous,enabled:true};
+}
+// Missing storage is not a deletion. Explicit app deletions persist an empty value instead.
+export function assertLocalContinuity(storage,base){
+  if(Object.keys(base.days).length&&storage.getItem(KEYS.days)===null)throw Error('기기 일정 저장소를 찾을 수 없어요. 클라우드 데이터 보호를 위해 동기화를 멈췄어요.');
+  for(const name of Object.keys(base.settings)){
+    if(storage.getItem(KEYS[name])===null)throw Error('기기 설정 저장소를 찾을 수 없어요. 클라우드 데이터 보호를 위해 동기화를 멈췄어요.');
+  }
+}
