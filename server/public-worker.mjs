@@ -55,7 +55,21 @@ export function makePublicHandler(requestAuth=fetch){
     let s;
     try{
       // Guest assets never use account cookies or database.
-      if(['/','/blank','/blank/','/blank/index.html','/demo','/demo/','/demo/index.html','/sync/model.mjs','/sync/public-client.mjs'].includes(path))return env.ASSETS.fetch(req);
+      if(['/landing/theme.css','/landing/motion.js','/blank','/blank/','/blank/index.html','/demo','/demo/','/demo/index.html','/sync/model.mjs','/sync/public-client.mjs'].includes(path))return env.ASSETS.fetch(req);
+      // Marketing pages resolve only the CTA from the authenticated session, never planner data.
+      if(path==='/'||/^\/[abd](?:\/|\/index\.html)?$/.test(path)){
+        if(!['GET','HEAD'].includes(req.method))return response('Method not allowed',405);
+        const target=path==='/'?'/':path.slice(0,2)+'/';
+        const asset=await env.ASSETS.fetch(new Request(new URL(target,url),{method:'GET'}));
+        if(!asset.ok)return response('Page not available',503);
+        let refreshed=[], signedIn=false;
+        if(base&&/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(base)&&env.SUPABASE_PUBLISHABLE_KEY&&(cookies['__Host-dc_access']||cookies['__Host-dc_refresh'])){
+          try{const active=await session();signedIn=true;refreshed=active.refreshed;}
+          catch(e){if(e instanceof AuthError)refreshed=[clear('access'),clear('refresh')];}
+        }
+        const cta=signedIn?'<a class="cta" href="/app/">내 플래너 열기</a>':'<form method="post" action="/api/auth/login"><button class="cta" type="submit">Google로 시작하기</button></form>';
+        return response(req.method==='HEAD'?null:(await asset.text()).replace('<!--DC_CTA-->',cta),200,refreshed,{'content-type':'text/html; charset=utf-8'});
+      }
       if(!path.startsWith('/api/')&&!['/app','/app/','/app/index.html','/app.html'].includes(path))return response('Not found',404);
       if(!base||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(base)||!env.SUPABASE_PUBLISHABLE_KEY)return json({error:'Not configured'},503);
       if(path==='/api/auth/login'&&req.method==='POST'){

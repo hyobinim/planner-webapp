@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {makePublicHandler} from '../server/public-worker.mjs';
+import {landing} from '../landing/render.mjs';
+const base='https://sample.supabase.co', origin='https://daycirclet.example';
+let calls=[];
+const handler=makePublicHandler(async (url,opts)=>{
+ calls.push(url);
+ if(opts.headers.authorization==='Bearer valid')return Response.json({id:'11111111-1111-4111-8111-111111111111',role:'authenticated',identities:[{provider:'google'}]});
+ return new Response('',{status:401});
+});
+const env={SUPABASE_URL:base,SUPABASE_PUBLISHABLE_KEY:'test',ASSETS:{fetch:async req=>new Response(await readFile('dist-public'+new URL(req.url).pathname+'index.html','utf8'))}};
+for(const theme of ['a','b','d']){
+ test('landing '+theme+' contains feature previews and both guest routes',()=>{
+ const html=landing(theme);
+ assert.match(html,new RegExp('theme-'+theme));assert.equal(html.split('<!--DC_CTA-->').length,2);
+ assert.match(html,/href="\/demo\//);assert.match(html,/href="\/blank\//);
+ assert.match(html,/data-motion/);assert.match(html,/slide-track/);
+ });
+}
+test('only one login-aware CTA on all marketing pages; no planner data read',async()=>{
+ for(const route of ['/','/a/','/b/','/d/']){
+  calls=[];
+  const guest=await handler(new Request(origin+route),env);
+  const guestHtml=await guest.text();assert.equal(guest.status,200);assert.equal(calls.length,0);
+  assert.equal((guestHtml.match(/Google로 시작하기/g)||[]).length,1);assert.doesNotMatch(guestHtml,/내 플래너 열기/);
+  const auth=await handler(new Request(origin+route,{headers:{cookie:'__Host-dc_access=valid'}}),env);
+  const authHtml=await auth.text();assert.equal(auth.status,200);assert.equal(calls.length,1);
+  assert.match(calls[0],/auth\/v1\/user/);assert.equal((authHtml.match(/내 플래너 열기/g)||[]).length,1);assert.doesNotMatch(authHtml,/Google로 시작하기/);
+  assert.equal(auth.headers.get('cache-control'),'no-store');
+ }
+});
