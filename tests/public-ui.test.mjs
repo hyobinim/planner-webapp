@@ -31,3 +31,30 @@ test('scheduler removed, template and time fields retained, actual calendar targ
  assert.equal(ctx.applyTemplateToDay({blocks:[{s:22,e:24,cat:'sleep',title:'잠'},{s:0,e:7,cat:'sleep',title:'잠',dayOffset:1}]},0),2);
  assert.equal(days[0].items.length,1);assert.equal(days[1].id,'2026-12-31');assert.equal(days[1].items.length,1);assert.equal(days[2].items.length,0);
 });
+
+test('public meal row only appears for actual menu data; neutral examples and editor retained',async()=>{
+ const source=await readFile('index.html','utf8');
+ const html=patchPublicUi(source);
+ assert.match(html,/id="evTitle"[^>]+placeholder="예: 수업, 이동/);
+ assert.match(html,/id="evShortTitle"[^>]+placeholder="예: 수업/);
+ assert.match(html,/<b>착장:<\/b> <b>메모:<\/b>도 언제든 입력 가능해요/);
+ assert.match(html,/id="mealRow" class="hidden /);
+ assert.match(html,/id="openMetaEditBtn"/);
+ assert.match(html,/id="metaMeal"/);
+ const elements=new Map();
+ const getElementById=id=>{
+  if(!elements.has(id)){
+   const set=new Set();
+   elements.set(id,{textContent:'',innerHTML:'',classList:{toggle:(cl,on)=>on?set.add(cl):set.delete(cl),add:cl=>set.add(cl),remove:cl=>set.delete(cl),contains:cl=>set.has(cl)}});
+  }
+  return elements.get(id);
+ };
+ const day={label:'12/23 수',meal:'',note:'',special:false,outfit:'',items:[]};
+ const context={days:[day],activeDayIdx:0,document:{getElementById}};
+ vm.createContext(context);vm.runInContext(html.slice(html.indexOf('    function mealLines('),html.indexOf('    function polarToXY(')),context);
+ for(const [meal,hidden] of [['',true],['   ',true],['식단:\n아침:',true],['아침: 토스트',false],['학식\n파스타',false],['',true]]){
+  day.meal=meal;context.renderMeta();
+  assert.equal(getElementById('mealRow').classList.contains('hidden'),hidden);
+  assert.equal(day.meal,meal);
+ }
+});

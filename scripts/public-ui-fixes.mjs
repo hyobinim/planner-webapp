@@ -71,6 +71,20 @@ export function patchPublicUi(source){
   replace('24시 원형 시간표 · 루틴 자동 설계','24시 원형 시간표');
   replace('24시 시간표나 자동 스케줄러로 일정을 채우면','24시 시간표에 일정을 채우면');
   replace('<b>+ 일정</b>의 여러 줄 붙여넣기나 <b>자동 스케줄러</b> 탭을 쓰면','<b>+ 일정</b>의 여러 줄 붙여넣기나 일정 템플릿을 쓰면');
+  // Neutral examples and an opt-in meal row. Keep the shared daily metadata editor available.
+  replace('예: 셀프네일, 방정리, 또는 템플릿 키워드','예: 수업, 이동, 또는 템플릿 키워드');
+  replace('예: 네일 (도넛 바깥에 짧게 보일 이름)','예: 수업 (도넛 바깥에 짧게 보일 이름)');
+  replace('<b>착장:</b> / <b>메모:</b>도 함께 입력 가능해요.','<b>착장:</b> <b>메모:</b>도 언제든 입력 가능해요.');
+  replace('id="mealRow" class="rounded-xl','id="mealRow" class="hidden rounded-xl');
+  replace('#mealRow{background:', '#mealRow.hidden{display:none!important}#mealRow{background:');
+  replace(`      const mealRows=mealLines(day.meal);
+      document.getElementById('mealText').textContent=mealRows.join('\\n');
+      document.getElementById('mealText').classList.toggle('hidden',!mealRows.length);
+      document.getElementById('editMealBtn').textContent=mealRows.length?'수정':'+ 추가';`,`      const mealRows=mealLines(day.meal).filter(row=>!/^(?:아침|점심|저녁|간식)\\s*[:：]\\s*$/.test(row));
+      document.getElementById('mealRow').classList.toggle('hidden', !mealRows.length);
+      document.getElementById('mealText').textContent=mealRows.join('\\n');
+      document.getElementById('mealText').classList.toggle('hidden',!mealRows.length);
+      document.getElementById('editMealBtn').textContent='수정';`);
   // Fix iOS time inputs' intrinsic width without changing their native picker.
   replace(/<div class="grid grid-cols-2 gap-3">(\s*<div>\s*<label class="block text-xs font-semibold text-\[#6B7280\] mb-1">시작 시각<\/label>)/, '<div class="grid grid-cols-2 gap-3 event-time-grid">$1');
   replace('</head>', '<style>.event-time-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:100%;min-width:0}.event-time-grid>div{min-width:0;max-width:100%}#eventModal input[type="time"]{display:block;box-sizing:border-box;min-width:0;min-inline-size:0;width:100%;max-width:100%;max-inline-size:100%;-webkit-appearance:none;appearance:none;min-height:42px}#eventModal input[type="time"]::-webkit-date-and-time-value{min-width:0;min-inline-size:0;text-align:center}#eventModal input[type="time"]::-webkit-datetime-edit{min-width:0;padding:0}#eventModal>div{min-width:0}</style></head>');
