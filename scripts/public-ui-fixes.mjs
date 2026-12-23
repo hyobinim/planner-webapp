@@ -73,7 +73,7 @@ export function patchPublicUi(source){
   replace('<b>+ 일정</b>의 여러 줄 붙여넣기나 <b>자동 스케줄러</b> 탭을 쓰면','<b>+ 일정</b>의 여러 줄 붙여넣기나 일정 템플릿을 쓰면');
   // Neutral examples and an opt-in meal row. Keep the shared daily metadata editor available.
   replace('예: 셀프네일, 방정리, 또는 템플릿 키워드','예: 수업, 이동, 또는 템플릿 키워드');
-  replace('예: 네일 (도넛 바깥에 짧게 보일 이름)','예: 수업 (도넛 바깥에 짧게 보일 이름)');
+  replace('예: 네일 (도넛 바깥에 짧게 보일 이름)','예: 수업 (도넛 위에 표시될 문구)');
   replace('<b>착장:</b> / <b>메모:</b>도 함께 입력 가능해요.','<b>착장:</b> <b>메모:</b>도 언제든 입력 가능해요.');
   replace('id="mealRow" class="rounded-xl','id="mealRow" class="hidden rounded-xl');
   replace('#mealRow{background:', '#mealRow.hidden{display:none!important}#mealRow{background:');

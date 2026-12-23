@@ -36,7 +36,7 @@ test('public meal row only appears for actual menu data; neutral examples and ed
  const source=await readFile('index.html','utf8');
  const html=patchPublicUi(source);
  assert.match(html,/id="evTitle"[^>]+placeholder="예: 수업, 이동/);
- assert.match(html,/id="evShortTitle"[^>]+placeholder="예: 수업/);
+ assert.match(html,/id="evShortTitle"[^>]+placeholder="예: 수업 \(도넛 위에 표시될 문구\)/);
  assert.match(html,/<b>착장:<\/b> <b>메모:<\/b>도 언제든 입력 가능해요/);
  assert.match(html,/id="mealRow" class="hidden /);
  assert.match(html,/id="openMetaEditBtn"/);
