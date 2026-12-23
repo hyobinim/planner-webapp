@@ -31,3 +31,15 @@ test('only one login-aware CTA on all marketing pages; no planner data read',asy
   assert.equal(auth.headers.get('cache-control'),'no-store');
  }
 });
+
+test('landing icon is the exact original planner icon and sync check label has separate alignment elements',async()=>{
+ const original=await readFile('index.html','utf8');
+ const png=await readFile('dist-public/landing/icon.png');
+ assert.deepEqual(png,Buffer.from(original.match(/const PLANNER_NOTIFICATION_ICON = "data:image\/png;base64,([^"]+)"/)[1],'base64'));
+ for(const theme of ['a','b','d']){
+   const html=landing(theme);
+   assert.match(html,/class="mark" src="\/landing\/icon.png"/);
+   assert.doesNotMatch(html,/class="app-icon">24/);
+   assert.match(html,/class="sync-check-icon"[^>]*>✔️<\/span><span class="sync-check-label">같은 계정 · 일정 동기화/);
+ }
+});

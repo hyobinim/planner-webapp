@@ -19,13 +19,22 @@
       const rr=rail?.getBoundingClientRect();
       const left=Math.max(0,rr?rr.left:0,r.left);
       const right=Math.min(w,rr?rr.right:w,r.right);
-      const visible=right-left>Math.min(64,r.width*.3)&&r.top<h-40&&r.bottom>55;
+      let visible=right-left>Math.min(64,r.width*.3)&&r.top<h-40&&r.bottom>55;
+      if(el.hasAttribute('data-motion-focus')){
+        const top=document.querySelector('.nav')?.getBoundingClientRect().bottom||0;
+        const available=Math.max(1,h-top-12);
+        const covered=Math.max(0,Math.min(h-12,r.bottom)-Math.max(top,r.top));
+        const ratio=covered/Math.max(1,Math.min(r.height,available));
+        // Wait until almost the whole comparison panel is actually on screen.
+        // Hysteresis prevents the entrance transform itself from resetting the animation.
+        visible=visible&&ratio>=(inside.get(el) ? .25 : .96);
+      }
       activate(el,visible);
     }
   }
   function schedule(){if(!queued){queued=true;requestAnimationFrame(scan)}}
   if('IntersectionObserver' in window){
-    const observer=new IntersectionObserver(schedule,{threshold:[0,.05,.25,.5]});
+    const observer=new IntersectionObserver(schedule,{threshold:[0,.05,.25,.5,.75,.9,.96,1]});
     items.forEach(el=>observer.observe(el));
   }
   window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule,{passive:true});

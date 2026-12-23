@@ -18,3 +18,7 @@ Physical iOS/Android visual tests and live deployment verification remain separa
 - Signed-in visitors see a small alternative-account action. The existing Google PKCE flow requests an account chooser. Canceling preserves the old session; successful callbacks replace the current browser session. Account data is never copied between Google identities.
 - Logout requests revoke the local session and expire the browser cookies without deleting either local or cloud planner data. A pending sync is allowed to finish before switching, with a bounded wait and retry message; cached pages recheck the current session.
 - 33 local automated tests passed. Real browser logout/re-login and a second authorized Google account must still be validated on the deployed development Worker. Google OAuth testing restrictions still apply.
+
+- Reuse the exact original planner notification PNG across marketing branding, device illustrations, notification previews and browser icons. The build extracts it from the unchanged original HTML.
+- The sync status badge has independently centered check and label elements.
+- The current-plan comparison waits until almost the full panel is visible before triggering its entrance; it resets only after leaving the viewport enough to avoid repeated triggers during animation.
