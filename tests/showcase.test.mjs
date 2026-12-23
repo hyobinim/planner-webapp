@@ -13,3 +13,8 @@ test('showcase storage has no persistent side effects, no native notifications',
 test('generated showcase uses actual scoped planner plus memory-only seed and no sync client',async()=>{
  const html=await readFile('dist-public/showcase/index.html','utf8');assert.match(html,/planner_showcase_planner_universal_v2/);assert.match(html,/showcase-runner\.js/);assert.match(html,/No persistent storage reads or writes/);assert.doesNotMatch(html,/public-client\.mjs|DC_ACCOUNT_PLACEHOLDER/);for(const id of ['evBulkInput','aiPlanInput','clockSvg','studyPlanList','btnTestBriefing','categoryChart'])assert.ok(html.includes(`id="${id}"`));
 });
+
+test('Midnight presentation uses orbital imagery only, with no city asset references',async()=>{
+ for (const p of ['landing/theme.css','scripts/build-public.mjs','server/public-worker.mjs']) assert.doesNotMatch(await readFile(p,'utf8'),/neon-city/);
+ assert.match(await readFile('landing/theme.css','utf8'),/orbitalWave/);
+});
