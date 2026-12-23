@@ -1,6 +1,8 @@
 (() => {
   const items=[...document.querySelectorAll('[data-motion]')];
   const inside=new WeakMap();
+  const fairyWorlds=[...document.querySelectorAll('.fairy-world')];
+  if('IntersectionObserver' in window){const bubbles=new IntersectionObserver(entries=>entries.forEach(e=>e.target.classList.toggle('fairy-awake',e.isIntersecting)),{rootMargin:'100px'});fairyWorlds.forEach(el=>bubbles.observe(el));}else fairyWorlds.forEach(el=>el.classList.add('fairy-awake'));
   let queued=false;
   function activate(el,visible){
     if(visible===inside.get(el))return;

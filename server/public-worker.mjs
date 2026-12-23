@@ -56,7 +56,7 @@ export function makePublicHandler(requestAuth=fetch){
     try{
       // Guest assets never use account cookies or database.
       if(/^\/landing\/films\/(clock|bulk|meta|ai|linked|center|deletion|scheduleDelete|todo|template|repeat|calendar|category|alerts|insights|settings)\.(mp4|webp)$/.test(path))return env.ASSETS.fetch(req);
-      if(['/landing/icon.png','/landing/theme.css','/landing/motion.js','/landing/showcase-runner.js','/landing/showcase-player.js','/landing/neon-orbit.webp','/showcase','/showcase/','/showcase/index.html','/blank','/blank/','/blank/index.html','/demo','/demo/','/demo/index.html','/sync/model.mjs','/sync/public-client.mjs'].includes(path))return env.ASSETS.fetch(req);
+      if(['/manifest.webmanifest','/landing/icon-512.png','/landing/icon.png','/landing/theme.css','/landing/motion.js','/landing/showcase-runner.js','/landing/showcase-player.js','/landing/neon-orbit.webp','/landing/product-tablet.webp','/landing/product-phone.webp','/landing/product-analysis.webp','/landing/product-desktop.webp','/showcase','/showcase/','/showcase/index.html','/blank','/blank/','/blank/index.html','/demo','/demo/','/demo/index.html','/sync/model.mjs','/sync/public-client.mjs'].includes(path))return env.ASSETS.fetch(req);
       // Marketing pages resolve only the CTA from the authenticated session, never planner data.
       if(path==='/'||/^\/[abd](?:\/|\/index\.html)?$/.test(path)){
         if(!['GET','HEAD'].includes(req.method))return response('Method not allowed',405);
@@ -68,6 +68,7 @@ export function makePublicHandler(requestAuth=fetch){
           try{const active=await session();signedIn=true;refreshed=active.refreshed;}
           catch(e){if(e instanceof AuthError)refreshed=[clear('access'),clear('refresh')];}
         }
+        if(path==='/'&&url.searchParams.get('launch')==='app'&&signedIn)return redirect('/app/',refreshed);
         const cta=signedIn?'<div class="account-entry"><a class="cta" href="/app/">내 플래너 열기</a><form method="post" action="/api/auth/login" class="account-switch"><button type="submit">새 계정 만들기 · 다른 Google 계정</button></form></div>':'<form method="post" action="/api/auth/login"><button class="cta" type="submit">Google로 시작하기</button></form>';
         return response(req.method==='HEAD'?null:(await asset.text()).replace('<!--DC_CTA-->',cta),200,refreshed,{'content-type':'text/html; charset=utf-8'});
       }

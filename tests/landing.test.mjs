@@ -47,8 +47,22 @@ test('landing icon is the exact original planner icon and sync check label has s
 test('all three concepts include the reference-style device scene and detailed feature demonstrations',()=>{
  for(const theme of ['a','b','d']){
   const html=landing(theme);
-  for(const fragment of ['primary-device','companion-screen','hero-scene','detail-flow','alert-demo-grid','data-motion-focus','id="sync-feature"','href="#sync-feature"','착장','식단','메모','5분 단위','앱 종료 후 푸시 알림은 아직 제공하지 않아요']){
+  for(const fragment of ['primary-device','product-screen','hero-scene','real-details','actual-preview','responsive-actual','data-motion-focus','id="sync-feature"','href="#sync-feature"','착장','식단','메모','5분 단위','앱 종료 후 푸시 알림은 아직 제공하지 않아요']){
    assert.ok(html.includes(fragment),theme+' is missing '+fragment);
   }
  }
+});
+
+test('installation manifest uses the existing icon and brand name, and launches the signed-in planner',async()=>{
+ const manifest=JSON.parse(await readFile('dist-public/manifest.webmanifest','utf8'));
+ assert.equal(manifest.name,'daycirclet');assert.equal(manifest.short_name,'daycirclet');
+ assert.equal(manifest.display,'standalone');assert.equal(manifest.start_url,'/?launch=app');
+ for(const icon of manifest.icons){const data=await readFile('dist-public'+icon.src);assert.equal(data.readUInt32BE(16),Number(icon.sizes.split('x')[0]));}
+ const html=await readFile('dist-public/app/index.html','utf8');
+ assert.match(html,/rel="manifest"/);assert.match(html,/<title>daycirclet<\/title>/);
+ assert.match(html,/alert-app-name">daycirclet/);
+ const signed=await handler(new Request(origin+manifest.start_url,{headers:{cookie:'__Host-dc_access=valid'}}),env);
+ assert.equal(signed.status,303);assert.equal(signed.headers.get('location'),'/app/');
+ const guest=await handler(new Request(origin+manifest.start_url),env);
+ assert.equal(guest.status,200);assert.match(await guest.text(),/Google로 시작하기/);
 });

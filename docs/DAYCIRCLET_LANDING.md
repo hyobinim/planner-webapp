@@ -39,3 +39,9 @@ Physical iOS/Android visual tests and live deployment verification remain separa
 ### Mobile film demonstrations
 A/B/D use 16 separate inline, muted MP4 recordings of real planner actions with isolated example data. A simulated typing keyboard, tap targets, and captions show the interactions, not a live keyboard. Posters remain visible if playback is blocked; the full interactive demo remains separate. Visibility-based playback pauses offscreen media. The account app and storage are not modified by the recordings.
 Regenerate with `node scripts/record-showcase.cjs` in an environment with Playwright, Chromium and FFmpeg; then run `node scripts/build-public.mjs` and `node --test tests/showcase.test.mjs`.
+
+### Fairy glass concepts and responsive product imagery
+
+A uses lavender bubbles and B uses blue glass orbs throughout, while D retains the independent midnight neon direction. Hero imagery and responsive device comparison use captures of the real guest planner with fictional data; feature stills use recorded real UI. Demonstration frames have a consistent width per viewport. The device comparison precedes future plans.
+
+The original HTML and the hosted app use the existing daycirclet mark and lowercase brand. The hosted app additionally exposes a web app manifest with 192px/512px icons and standalone display; a signed-in launch opens the planner. No offline service worker, notification capability, storage keys, or sync behavior is changed.

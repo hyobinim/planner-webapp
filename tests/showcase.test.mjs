@@ -28,3 +28,8 @@ test('all recordings and their fallback posters are present', async()=>{
   assert.ok(video.length>20000);
  }
 });
+test('fairytale atmosphere is exclusive to A and B; actual screenshots are shared',async()=>{
+ for(const t of ['a','b']){const html=landing(t);assert.match(html,/class="fairy-world fairy-hero"/);assert.equal((html.match(/class="fairy-world fairy-chapter"/g)||[]).length,16);assert.match(html,/product-analysis\.webp/);}
+ assert.doesNotMatch(landing('d'),/fairy-world/);assert.match(landing('d'),/product-analysis\.webp/);
+ for(const name of ['tablet','phone','analysis','desktop'])assert.equal((await readFile('dist-public/landing/product-'+name+'.webp')).toString('ascii',8,12),'WEBP');
+});
