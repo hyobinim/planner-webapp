@@ -1,30 +1,56 @@
+/* Runs only inside the isolated showcase/recording page. Never attached to the real app. */
 (()=>{
- const scene=new URLSearchParams(location.search).get('scene');const $=s=>document.querySelector(s);let token=0,started=false;
- const report=(state,label='')=>parent.postMessage({type:'dc-showcase',scene,state,label},location.origin);
- const wait=ms=>new Promise(r=>setTimeout(r,ms));
- const focus=s=>{const el=$(s);if(!el)return null;const r=el.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-68)window.scrollTo({top:Math.max(0,scrollY+r.top-100),behavior:'smooth'});return el;};
- const mark=el=>{if(!el)return;el.animate?.([{outline:'3px solid #a69aff',outlineOffset:'3px'},{outline:'0px solid #a69a00',outlineOffset:'8px'}],{duration:1100});};
- const click=s=>{const el=focus(s);if(!el)throw Error('조작 대상 없음');mark(el);el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));};
- const set=(s,v)=>{const el=focus(s);if(!el)throw Error('입력란 없음');el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));mark(el)};
- const scroll=s=>{const el=focus(s);if(el)mark(el)};
- const studyArc='#clockSvg .clock-arc[data-id$="-9"]';
- const scenarios={
- clock:[['24시간 도넛 확인',()=>scroll('#clockSvg')],['다음 날짜의 도넛이 차오릅니다',()=>click('#nextDayBtn')],['수학 공부 선택',()=>click(studyArc)],['오늘의 시간표로 돌아오기',()=>click('#prevDayBtn')]],
- bulk:[['여러 줄 입력 열기',()=>click('#btnAddEvent')],['메모 방식 일정 붙여넣기',()=>click('#evTabBulk')],['시간·카테고리 자동 인식',()=>set('#evBulkInput','9-10 이동\n10-12 경제학 강의\n12-1 점심')],['일정 미리보기',()=>scroll('#evBulkPreview')]],
- meta:[['착장·식단·메모 열기',()=>click('#openMetaEditBtn')],['식단과 착장 기록',()=>{set('#metaMeal','아침: 토스트\n점심: 학식\n저녁: 파스타');set('#metaOutfit','니트 · 청바지 · 운동화');set('#metaNote','발표 자료 준비')}],['홈에 저장',()=>click('#metaSave')],['날짜별 생활 정보',()=>scroll('#dayMetaCard')]],
- ai:[['계획 붙여넣기 열기',()=>click('[data-tab="study"]')],['외부 AI 답변 입력',()=>set('#aiPlanInput','40분 [수학] 개념 정리\n40분 [수학] 연습문제\n40분 [수학] 오답 복습')],['시간과 과제 분석',()=>click('#btnAiPlanParse')],['실제 분석 결과',()=>scroll('#aiPlanPreviewWrap')]],
- linked:[['수학 공부 선택',()=>click(studyArc)],['선택 일정의 분배기',()=>click('[data-tab="study"]')],['새 세부 과제 추가',()=>{set('#linkedPlanNew','개념 확인');set('#linkedPlanNewEst','10분');click('#linkedPlanAdd')}],['중앙 체크리스트 표시 변경',()=>click('#linkedCenterChecklist')],['저장',()=>click('#linkedPlanSave')]],
- todo:[['리스트와 오늘의 할 일',()=>click('[data-bnav="list"]')],['할 일 입력',()=>set('#spAddText','수업 자료 복습 (30분)')],['Enter로 바로 추가',()=>$('#spAddText').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))],['완료 상태 변경',()=>click('#studyPlanList .sp-check')],['미루기',()=>click('#studyPlanList .sp-defer')]],
- template:[['일정 추가',()=>click('#btnAddEvent')],['저장된 템플릿',()=>click('#evTabTpl')],['대학 수업 루틴 적용',()=>click('.tpl-apply')],['도넛에 반영',()=>scroll('#clockSvg')]],
- repeat:[['일정 입력',()=>click('#btnAddEvent')],['경제학 수업 입력',()=>set('#evTitle','경제학 수업')],['사용자 지정 반복',()=>set('#evRecur','custom')],['요일과 주기 선택',()=>scroll('#evRecurCustomBox')]],
- calendar:[['달력 보기',()=>click('[data-bnav="calendar"]')],['다른 날짜 선택',()=>{const buttons=[...document.querySelectorAll('#calendarGrid [data-cal-iso]')];const later=new Date();later.setDate(later.getDate()+1);const iso=[later.getFullYear(),String(later.getMonth()+1).padStart(2,'0'),String(later.getDate()).padStart(2,'0')].join('-');const el=buttons.find(b=>b.dataset.calIso===iso)||buttons.at(-1);if(el)el.click()}],['리스트 보기',()=>click('[data-bnav="list"]')],['홈 도넛으로 이동',()=>click('[data-bnav="clock"]')]],
- category:[['카테고리 열기',()=>click('#btnCategories')],['현재 분류와 색상 확인',()=>scroll('#catManageList')]],
- alerts:[['알림 설정 열기',()=>click('#btnBriefing')],['하루 전체 브리핑',()=>{click('#btnTestBriefing');scroll('#notifSample')}],['사전 알림 10분 전',()=>set('#prefAdvance','10')],['일정별 알림 미리보기',()=>{click('#btnTestAlert');scroll('#notifSample')}]],
- insights:[['내 루틴 분석 열기',()=>click('[data-tab="insights"]')],['분석 도넛 차트',()=>scroll('#categoryChartWrap')],['기록 기반 분석',()=>scroll('#insDynamicInsights')]],
- settings:[['설정 열기',()=>click('#btnBriefing')],['애니메이션 ON/OFF',()=>scroll('#motionToggle')],['JSON 백업과 복원',()=>scroll('#btnBackupDownload')]]
- };
- async function run(){if(started)return;started=true;const n=++token;const steps=scenarios[scene];if(!steps)return;report('playing','시연 시작');await wait(450);for(const [label,action] of steps){if(n!==token)return;report('playing',label);try{action()}catch{report('stopped','자동 시연이 중단됐어요. 직접 체험할 수 있습니다.');return}await wait(1800)}if(n===token)report('done','시연 완료 · 직접 조작하거나 다시 재생');}
- window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='dc-showcase-control')return;if(e.data.action==='play')run();else if(e.data.action==='pause'){token++;report('paused','일시정지 · 직접 조작 가능')}});
- document.addEventListener('pointerdown',()=>{if(started){token++;report('paused','직접 체험 중')}},{capture:true});
- let readyAttempts=0;function ready(){if(document.body.hasAttribute('data-planner-ready'))report('ready','재생 준비 완료');else if(++readyAttempts<100)setTimeout(ready,150);else report('stopped','불러오기 실패 · 다시 재생하거나 전체 앱 체험을 이용하세요.')}ready();
+const scene=new URLSearchParams(location.search).get('scene'),$=s=>document.querySelector(s);
+let started=false,token=0;
+const report=(state,label='')=>{document.documentElement.dataset.filmState=state;parent.postMessage({type:'dc-showcase',scene,state,label},location.origin)};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const root=document.createElement('div');root.id='filmCamera';root.innerHTML='<div id="filmCaption"></div><div id="filmTap"></div><div id="filmKeyboard" hidden><div class="kb-row">ㅂ ㅈ ㄷ ㄱ ㅅ ㅛ ㅕ ㅑ ㅐ ㅔ</div><div class="kb-row">ㅁ ㄴ ㅇ ㄹ ㅎ ㅗ ㅓ ㅏ ㅣ</div><div class="kb-row">⇧ ㅋ ㅌ ㅊ ㅍ ㅠ ㅜ ㅡ ⌫</div><div class="kb-row"><span>123</span><span class="kb-space">간격</span><span>Enter ↵</span></div><span id="kbTyped"></span></div>';document.body.append(root);
+const st=document.createElement('style');st.textContent=`
+#filmCamera{pointer-events:none;position:fixed;inset:0;z-index:99999;font-family:Arial,'Noto Sans CJK KR',sans-serif}#filmCaption{position:absolute;top:0;left:0;right:0;min-height:42px;padding:9px 13px;background:#202323;color:white;font-size:13px;font-weight:700;line-height:1.35;display:flex;align-items:center;box-sizing:border-box;box-shadow:0 2px 12px #0002}#filmCamera:has(#filmCaption:empty){display:none}
+#filmTap{position:absolute;width:38px;height:38px;border-radius:50%;background:#8d63ed55;border:2px solid #9059f5;transform:translate(-50%,-50%);opacity:0;box-shadow:0 0 0 7px #9a68fb29}
+#filmKeyboard{position:absolute;bottom:0;left:0;right:0;padding:8px 6px 10px;background:#dce0e5;border-radius:15px 15px 0 0;box-shadow:0 -8px 24px #0002;color:#252b36;font-size:14px}#filmKeyboard[hidden]{display:none}.kb-row{display:flex;gap:4px;justify-content:center;margin:4px 0;white-space:nowrap}.kb-row span{display:grid;place-items:center;flex:1;height:28px;border-radius:5px;background:white;box-shadow:0 1px 1px #8b93a0}.kb-row span.kb-space{flex:4}.kb-row span.on{background:#ac91f8;color:white;transform:translateY(-3px)}#kbTyped{display:block;text-align:center;font-size:12px;font-weight:700;color:#5b447d;height:15px}
+body{padding-top:42px!important}header{top:42px!important}#eventModal,#metaModal,#briefingModal,#catModal{top:42px!important}#settingsSheet{max-height:calc(100dvh - 48px)!important;background:#fff!important;backdrop-filter:none!important}#notifPreviewBody{max-height:none!important}#filmCamera ~ *{scroll-behavior:auto!important}
+`;document.head.append(st);
+for(const row of root.querySelectorAll('.kb-row'))if(!row.children.length){const keys=row.textContent.trim().split(/\s+/);row.replaceChildren(...keys.map(k=>{const el=document.createElement('span');el.textContent=k;return el}))}
+const cap=s=>{$('#filmCaption').textContent=s;report('playing',s)};
+function get(s){const el=typeof s==='string'?$(s):s;if(!el||!el.getClientRects().length)throw Error('대상 없음: '+s);return el}
+function show(s,{keyboard=false,top=false}={}){
+ const el=get(s);let a=el.parentElement;while(a&&a!==document.body){const cs=getComputedStyle(a);if(/auto|scroll/.test(cs.overflowY)&&a.scrollHeight>a.clientHeight+4){const r=el.getBoundingClientRect(),ar=a.getBoundingClientRect();a.scrollTop+=r.top-ar.top-(top?12:Math.max(12,(a.clientHeight-el.clientHeight)/2));}a=a.parentElement}
+ if(!el.closest('#eventModal,#metaModal,#briefingModal,#catModal,#catModalBackdrop')){const r=el.getBoundingClientRect(),limit=innerHeight-(keyboard?202:65);if(r.top<130||r.bottom>limit||top)window.scrollTo(0,Math.max(0,scrollY+r.top-(top?130:Math.max(130,(limit-r.height)/2))))}
+ return el;
+}
+function tap(el){const r=el.getBoundingClientRect(),p=$('#filmTap');p.style.left=(r.left+r.width/2)+'px';p.style.top=(r.top+Math.min(r.height/2,45))+'px';p.animate([{opacity:1,scale:'.7'},{opacity:1,scale:'1.1'},{opacity:0,scale:'1.5'}],{duration:700});el.animate?.([{outline:'3px solid #a58bf4',outlineOffset:'2px'},{outline:'0px solid transparent'}],{duration:800})}
+async function click(s){let el=show(s);await wait(220);tap(el);el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));await wait(360)}
+async function select(s,v){const el=show(s);tap(el);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));await wait(350)}
+async function view(s){const el=show(s,{top:true});tap(el);await wait(400)}
+function row(s,txt){const el=[...document.querySelectorAll(s)].find(e=>e.textContent.includes(txt));return get(el)}
+async function type(s,value){const el=show(s,{keyboard:true});const kb=$('#filmKeyboard');kb.hidden=false;el.focus({preventScroll:true});el.value='';el.dispatchEvent(new Event('input',{bubbles:true}));await wait(300);
+ for(const ch of value){el.value+=ch;el.dispatchEvent(new Event('input',{bubbles:true}));const keys=[...kb.querySelectorAll('.kb-row span')];keys.forEach(x=>x.classList.remove('on'));const key=keys.find(x=>x.textContent===ch)||keys[(ch.codePointAt(0)||0)%keys.length];key?.classList.add('on');$('#kbTyped').textContent=ch==='\n'?'↵':ch;await wait(ch==='\n'?130:48)}
+ await wait(450);el.dispatchEvent(new Event('change',{bubbles:true}));kb.hidden=true;el.blur();
+}
+async function enter(s){const el=show(s);const kb=$('#filmKeyboard');kb.hidden=false;const key=[...kb.querySelectorAll('span')].find(x=>x.textContent.includes('Enter'));key?.classList.add('on');await wait(320);el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));await wait(300);kb.hidden=true;document.activeElement?.blur()}
+const arc='#clockSvg .clock-arc[data-id$="-9"]',clock='#clockSvg',study='[data-tab="study"]',home='[data-bnav="clock"]',list='[data-bnav="list"]';
+const linked=async()=>{await click(arc);await click(study);await view('#linkedPlanEditor')};
+const task=(txt,part='.sp-text')=>{const r=row('#studyPlanList .sp-text',txt);return r.parentElement.querySelector(part)};
+const steps={
+ clock:[['하루의 시간 배분을 한눈에',()=>view(clock)],['수학 공부 블록을 탭해 일정 확인',()=>click(arc)],['다음 날짜로 이동 · 시간표 다시 그리기',async()=>{await click('#nextDayBtn');await view(clock)}]],
+ bulk:[['메모처럼 여러 줄을 입력',async()=>{await click('#btnAddEvent');await click('#evTabBulk');await type('#evBulkInput','9-10 이동\n10-12 경제학 강의\n12-1 점심')}],['12시간제 표현 → 시간·카테고리 자동 인식',()=>view('#evBulkPreview')],['한 번에 추가 → 도넛 생성',async()=>{await click('#evBulkSave');await view(clock)}]],
+ meta:[['착장 · 식단 · 메모를 날짜에 함께 기록',async()=>{await click('#openMetaEditBtn');await type('#metaMeal','아침: 토스트\n점심: 학식\n저녁: 파스타');await type('#metaOutfit','셔츠 · 청바지');await type('#metaNote','발표 자료 준비')}],['저장 → 홈에서 바로 확인',async()=>{await click('#metaSave');await view('#dayMetaCard')}]],
+ ai:[['도넛의 17–19시 수학 공부 선택',async()=>{await click(arc);await click(study)}],['외부 AI 학습계획을 붙여넣기',()=>type('#aiPlanInput','40분 [수학] 개념 정리\n40분 [수학] 연습문제\n40분 [수학] 오답 복습')],['분석 결과 · 세부 과제와 소요시간',async()=>{await click('#btnAiPlanParse');await view('#aiPlanPreviewDays')}],['시간표 + 할 일 동시 배치',async()=>{await click('#btnAiApplyBoth');await view(clock)}]],
+ linked:[['수학 공부 · 17:00–19:00 선택',()=>click(arc)],['계획 붙여넣기 탭 → 이미 선택한 일정 자동 연동',async()=>{await click(study);await view('#linkedPlanTitle')}],['기존 과제를 수정하고 새 항목 추가',async()=>{await type('.linked-text','오답 5문제 정리');await type('#linkedPlanNew','개념 확인');await type('#linkedPlanNewEst','10분');await click('#linkedPlanAdd');await view('#linkedPlanRows')}],['저장 → 오늘의 할 일에서도 확인',async()=>{await click('#linkedPlanSave');await click(list);await view(task('개념 확인'))}]],
+ center:[['ON · 도넛 중앙에 세부 체크리스트 표시',()=>click(arc)],['도넛 중앙에서 직접 완료 체크',()=>click('#clockSvg .center-task-toggle')],['계획 붙여넣기 → 중앙 표시 OFF → 저장',async()=>{await click(study);await click('#linkedCenterChecklist');await click('#linkedPlanSave')}],['OFF · 제목과 시간만 남은 깔끔한 도넛',async()=>{await click(home);await click(arc);await view(clock)}]],
+ deletion:[['도넛에서 선택 → 연결된 할 일 목록',linked],['필요 없는 항목만 선택',()=>click('.linked-pick')],['선택 삭제 → 나머지 항목은 유지',async()=>{await click('#linkedPlanDelete');await view('#linkedPlanRows')}],['전체 선택 → 남은 항목도 한 번에 삭제',async()=>{await click('#linkedPlanSelectAll');await click('#linkedPlanDelete');await click('#linkedPlanSave');await view('#linkedPlanEditor')}]],
+ scheduleDelete:[['날짜별 일정 리스트에서 선택 모드',async()=>{await click(list);await click('#btnTlSelectMode')}],['개별 체크박스로 부분 선택',()=>click('.tl-sel-cb')],['선택 삭제 → 한 일정만 제거',()=>click('#btnTlDeleteSel')],['다시 선택 → 전체 선택 → 일괄 삭제',async()=>{await click('#btnTlSelectMode');await click('#btnTlSelectAll');await click('#btnTlDeleteSel');await view('#timelineList')}]],
+ todo:[['오늘의 할 일 · Enter로 바로 추가',async()=>{await click(list);await select('#spAddCat','공부');await type('#spAddText','발표 자료 복습 (30분)');await enter('#spAddText');await view(task('발표 자료 복습'))}],['미완료 → 진행 중 → 완료',async()=>{await click(task('발표 자료 복습','.sp-check'));await wait(700);await click(task('발표 자료 복습','.sp-check'))}],['항목 제목을 탭해 내용과 시간 수정',async()=>{await click(task('발표 자료 복습'));await type('.sp-edit-input','발표 자료 최종 확인 (40분)');await click('.sp-edit-save');await view(task('발표 자료 최종 확인'))}],['미루기 → 별도 목록으로 이동',async()=>{await click(task('발표 자료 최종 확인','.sp-defer'));await view(task('발표 자료 최종 확인'))}]],
+ template:[['빈 시간표에서 저장된 루틴을 불러오기',async()=>{await view(clock);await click('#btnAddEvent');await click('#evTabTpl')}],['대학 수업 루틴 · 적용',()=>click('.tpl-apply')],['등교·수업·점심·과제가 한꺼번에 배치',()=>view(clock)]],
+ repeat:[['개별 일정 등록 · 경제학 수업',async()=>{await click('#btnAddEvent');await type('#evTitle','경제학 수업');await select('#evStart','09:30');await select('#evEnd','11:00')}],['매주 원하는 요일 반복',async()=>{await select('#evRecur','custom');await click('[data-dow="1"]');await click('[data-dow="3"]');await view('#evRecurCustomBox')}]],
+ calendar:[['달력으로 일정이 있는 날 확인',()=>click('[data-bnav="calendar"]')],['내일 날짜 선택',async()=>{const d=new Date();d.setDate(d.getDate()+1);const iso=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');await click('[data-cal-iso="'+iso+'"]')}],['같은 날짜의 상세 리스트',async()=>{await click(list);await view('#timelineList')}],['원형 시간표로 다시 이동',async()=>{await click(home);await view(clock)}]],
+ category:[['카테고리와 색상은 직접 설정',async()=>{await click('#btnCategories');await view('#catManageList')}]],
+ alerts:[['브리핑 미리보기 · 착장과 식단, 하루 전체 일정',async()=>{await click('#btnBriefing');await click('#btnTestBriefing');await view('#notifSample')}],['사전 알림 10분 전 선택',()=>select('#prefAdvance','10')],['일정 알림 · 제목과 시작/종료 시간',async()=>{await click('#btnTestAlert');await view('#notifSample')}]],
+ insights:[['내 루틴 분석 · 카테고리별 시간',async()=>{await click('[data-tab="insights"]');await view('#categoryChartWrap')}],['시간의 사용 패턴과 수치',()=>view('#insDynamicInsights')]],
+ settings:[['애니메이션 ON/OFF 선택',async()=>{await click('#btnBriefing');await click('#motionToggle');await wait(500);await click('#motionToggle')}],['JSON 백업 · 복원',async()=>{const detail=$('#btnBackupDownload').closest('details');await click(detail.querySelector('summary'));await view('#btnBackupDownload')}]]
+};
+async function run(){if(started)return;started=true;const n=++token;try{const seq=steps[scene];if(!seq)throw Error('unknown scene');for(const [label,act] of seq){if(n!==token)return;cap(label);await wait(380);await act();await wait(1350)}await wait(900);report('done','시연 완료')}catch(e){console.error('SHOWCASE',scene,e);report('error',String(e));}}
+window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='dc-showcase-control')return;if(e.data.action==='play')run()});
+let tries=0;function ready(){if(document.body.hasAttribute('data-planner-ready')){report('ready','재생 준비 완료');if(new URLSearchParams(location.search).has('record'))run()}else if(++tries<100)setTimeout(ready,120);else report('error','앱 준비 실패')}ready();
 })();

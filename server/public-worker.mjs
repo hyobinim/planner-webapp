@@ -55,6 +55,7 @@ export function makePublicHandler(requestAuth=fetch){
     let s;
     try{
       // Guest assets never use account cookies or database.
+      if(/^\/landing\/films\/(clock|bulk|meta|ai|linked|center|deletion|scheduleDelete|todo|template|repeat|calendar|category|alerts|insights|settings)\.(mp4|webp)$/.test(path))return env.ASSETS.fetch(req);
       if(['/landing/icon.png','/landing/theme.css','/landing/motion.js','/landing/showcase-runner.js','/landing/showcase-player.js','/landing/neon-orbit.webp','/showcase','/showcase/','/showcase/index.html','/blank','/blank/','/blank/index.html','/demo','/demo/','/demo/index.html','/sync/model.mjs','/sync/public-client.mjs'].includes(path))return env.ASSETS.fetch(req);
       // Marketing pages resolve only the CTA from the authenticated session, never planner data.
       if(path==='/'||/^\/[abd](?:\/|\/index\.html)?$/.test(path)){

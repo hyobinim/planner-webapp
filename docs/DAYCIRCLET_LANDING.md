@@ -35,3 +35,7 @@ Physical iOS/Android visual tests and live deployment verification remain separa
 - 13 viewport-triggered independent live planner scenes use the same public planner source, seeded fictional university records, and document-local memory storage. No actual account or server synchronization is included in the demo frame. Native system notifications are disabled within the showcase; the actual app's built-in preview is used.
 - Replay, pause, and direct interactions are available. D uses a dedicated generated orbit asset, abstract neon light, starfields, animated luminous rings and centered feature stations; A and B have distinct lighter and cobalt compositions. Motion is on by default for this expressly animated product presentation, and a visible toggle disables it.
 - Real application routes, source, database and login remain unchanged. The dedicated public /showcase/ asset route serves only the isolated simulation.
+
+### Mobile film demonstrations
+A/B/D use 16 separate inline, muted MP4 recordings of real planner actions with isolated example data. A simulated typing keyboard, tap targets, and captions show the interactions, not a live keyboard. Posters remain visible if playback is blocked; the full interactive demo remains separate. Visibility-based playback pauses offscreen media. The account app and storage are not modified by the recordings.
+Regenerate with `node scripts/record-showcase.cjs` in an environment with Playwright, Chromium and FFmpeg; then run `node scripts/build-public.mjs` and `node --test tests/showcase.test.mjs`.
