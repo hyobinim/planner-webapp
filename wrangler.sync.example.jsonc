@@ -1,0 +1,11 @@
+{
+  "name": "planner-sync-dev",
+  "compatibility_date": "2026-12-23",
+  "main": "./server/worker.mjs",
+  "assets": {"directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"]},
+  "d1_databases": [
+    {"binding": "DB", "database_name": "planner-sync-dev", "database_id": "REPLACE_WITH_DEV_DATABASE_UUID", "migrations_dir": "./migrations"}
+  ]
+  // TEAM_DOMAIN, POLICY_AUD, ALLOWED_EMAILS: set in the private Worker environment.
+  // Do not deploy this example as the production Worker.
+}
