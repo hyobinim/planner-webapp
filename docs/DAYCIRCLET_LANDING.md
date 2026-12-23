@@ -22,3 +22,11 @@ Physical iOS/Android visual tests and live deployment verification remain separa
 - Reuse the exact original planner notification PNG across marketing branding, device illustrations, notification previews and browser icons. The build extracts it from the unchanged original HTML.
 - The sync status badge has independently centered check and label elements.
 - The current-plan comparison waits until almost the full panel is visible before triggering its entrance; it resets only after leaving the viewport enough to avoid repeated triggers during animation.
+
+## Reference-led visual refresh
+- A: lavender light ribbons, main tablet, companion phone and translucent floating schedule cards.
+- B: cobalt blue, a luminous orbital clock and tilted main phone, companion phone and glass feature cards.
+- D: midnight navy, violet/cyan ribbons and a two-device composition.
+- All three use responsive HTML/CSS illustrations (not a flattened design image), viewport-entry motion and horizontal swipe demos. Examples are fictional university schedules, separate from private user data.
+- Expanded external AI plan-import explanation, outfit/meal/memo input and output, and briefing versus schedule-notification examples. Clearly distinguish supported browser notifications from future background push.
+- Existing application, backend, data model and login behavior remain unchanged by this refresh.

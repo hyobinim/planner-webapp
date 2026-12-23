@@ -43,3 +43,12 @@ test('landing icon is the exact original planner icon and sync check label has s
    assert.match(html,/class="sync-check-icon"[^>]*>✔️<\/span><span class="sync-check-label">같은 계정 · 일정 동기화/);
  }
 });
+
+test('all three concepts include the reference-style device scene and detailed feature demonstrations',()=>{
+ for(const theme of ['a','b','d']){
+  const html=landing(theme);
+  for(const fragment of ['primary-device','companion-screen','hero-scene','detail-flow','alert-demo-grid','data-motion-focus','id="sync-feature"','href="#sync-feature"','착장','식단','메모','5분 단위','앱 종료 후 푸시 알림은 아직 제공하지 않아요']){
+   assert.ok(html.includes(fragment),theme+' is missing '+fragment);
+  }
+ }
+});
