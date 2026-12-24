@@ -1,27 +1,41 @@
 {
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],B=document.body,NS='http://www.w3.org/2000/svg';
 const LEN=JSON.parse($('#clips').textContent),calm=matchMedia('(prefers-reduced-motion: reduce)');
-let motion=true;
+let motion=true;const APP='../common/';
 
 // 시연: 단계마다 한 번 재생되는 움직이는 이미지. 영상이 아니라서 자동재생 제한이나 절전 모드에 막히지 않는다.
 const demos=$$('[data-demo]').map(box=>{
   const id=box.dataset.demo,len=LEN[id],li=$$('.steps li',box),scr=$('.screen',box),d={box,id,seen:false,n:0,run:0};let timer=0;const jobs=[];
   d.load=i=>jobs[i]||=fetch(`../common/clips/${id}-${i}.webp`).then(r=>{if(!r.ok)throw 0;return r.blob()}).catch(()=>{jobs[i]=null;return null});
   d.stop=()=>{clearTimeout(timer);d.run++};
+  // 시연이 끝나면 같은 자리에서 진짜 앱으로 바뀐다
+  const more=document.createElement('li');more.className='try-it';more.innerHTML='<button type="button">이제 직접 눌러 보세요</button>';$('.steps',box).append(more);
+  d.live=()=>{d.stop();li.forEach(l=>l.classList.remove('on'));more.classList.add('on');if(d.isLive)return;d.isLive=true;
+    const f=document.createElement('iframe'),run=d.run;f.title=id+' 직접 체험';f.className='app';f.src=APP+'demo/index.html#'+id;scr.append(f);d.fit();
+    f.onload=()=>setTimeout(()=>{if(!d.isLive||run!==d.run&&!d.touched)return;box.classList.add('is-live');pulse(box)},900);
+    const c=document.createElement('button');c.type='button';c.className='open';c.innerHTML='<span>크게 열어서 써 보기</span>';c.onclick=()=>full(APP+'demo/index.html#'+id);scr.append(c)};
+  d.fit=()=>{const f=$('.app',scr);if(f)f.style.transform=`scale(${scr.clientWidth/390})`};new ResizeObserver(()=>d.fit()).observe(scr);
+  d.back=()=>{d.isLive=d.touched=false;more.classList.remove('on');box.classList.remove('is-live')};
+  $('button',more).onclick=()=>d.live();
   d.play=async i=>{
-    d.stop();const run=d.run;d.n=i;li.forEach((l,k)=>l.classList.remove('on'));
+    d.back();d.stop();const run=d.run;d.n=i;li.forEach((l,k)=>l.classList.remove('on'));
     const blob=motion&&await d.load(i);if(run!==d.run)return;
     const img=new Image(560,1213),url=blob?URL.createObjectURL(blob):'';img.alt=$('img',scr)?.alt||'';
     img.src=url||(motion?`../common/clips/${id}-${i}.webp`:`../common/clips/${id}-${i}.jpg`);
     await new Promise(r=>{img.onload=img.onerror=r});if(run!==d.run){if(url)URL.revokeObjectURL(url);return}
     scr.replaceChildren(img);li[i].style.setProperty('--d',len[i]+'s');li[i].classList.add('on');pulse(box);
     if(url)setTimeout(()=>URL.revokeObjectURL(url),len[i]*1000+4000);
-    if(motion){d.load((i+1)%len.length);timer=setTimeout(()=>d.play((i+1)%len.length),len[i]*1000+(i===len.length-1?1800:350))}
+    if(motion){const last=i===len.length-1;if(!last)d.load(i+1);timer=setTimeout(()=>last?d.live():d.play(i+1),len[i]*1000+(last?900:350))}
   };
   li.forEach((l,i)=>$('button',l).onclick=()=>d.play(i));box.demo=d;return d});
 new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.closest('[data-demo]').demo.load(0)),{rootMargin:'100% 0px'}).observe($('.screen'));
-const view=new IntersectionObserver(es=>es.forEach(e=>{const d=e.target.closest('[data-demo]').demo,on=e.isIntersecting;if(on===d.seen)return;d.seen=on;on?d.play(0):d.stop()}),{threshold:.2});
+const view=new IntersectionObserver(es=>es.forEach(e=>{const d=e.target.closest('[data-demo]').demo,on=e.isIntersecting;if(on===d.seen)return;d.seen=on;if(d.touched)return;on?d.play(0):d.stop()}),{threshold:.2});
 demos.forEach(d=>view.observe($('.screen',d.box)));
+
+// 앱 안을 누르기 시작하면, 스크롤했다 돌아와도 그대로 둔다
+addEventListener('blur',()=>setTimeout(()=>{const f=document.activeElement,d=f&&f.closest&&f.closest('[data-demo]')?.demo;if(d&&f.matches('.app'))d.touched=true}));
+// 화면 가득 열기
+function full(src){let g=$('#full');if(!g){g=document.createElement('dialog');g.id='full';g.innerHTML='<div class="top"><b>직접 체험</b><button type="button">닫기</button></div><div class="fill"></div>';B.append(g);$('button',g).onclick=()=>g.close();g.addEventListener('close',()=>$('.fill',g).replaceChildren())}const f=document.createElement('iframe');f.title='직접 체험';f.src=src;$('.fill',g).replaceChildren(f);g.showModal()}
 
 // 기능 고르기
 const tabs=$$('.tabs button');
@@ -31,9 +45,9 @@ $$('a[href^="#live-"]').forEach(a=>a.addEventListener('click',()=>{const t=$('#t
 
 // 실제 앱 체험
 const app=$('#app');let frame=null;
-const fit=()=>{if(frame)frame.style.transform=`scale(${app.clientWidth/390})`};
-function openApp(n){frame=document.createElement('iframe');frame.title=n==='demo'?'daycirclet 예시 하루':'daycirclet 빈 하루';frame.src='../common/'+n+'/index.html';app.replaceChildren(frame);fit();$$('[data-app]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.app===n))}
-$$('[data-app]').forEach(b=>b.onclick=()=>openApp(b.dataset.app));addEventListener('resize',fit);
+const fit=()=>{if(!frame)return;const w=app.clientWidth,h=app.clientHeight,k=w<600?w/390:1;frame.style.cssText=`width:${w/k}px;height:${h/k}px;transform:scale(${k})`};
+function openApp(n){frame=document.createElement('iframe');frame.title=n==='demo'?'daycirclet 예시 하루':'daycirclet 빈 하루';frame.src=APP+n+'/index.html#clock';app.replaceChildren(frame);fit();$$('[data-app]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.app===n))}
+$$('[data-app]').forEach(b=>b.onclick=()=>openApp(b.dataset.app));addEventListener('resize',fit);$('#wide').onclick=()=>full(APP+($('[data-app][aria-pressed=true]').dataset.app)+'/index.html#clock');
 new IntersectionObserver(([e],o)=>{if(e.isIntersecting){o.disconnect();if(!frame)openApp('demo')}},{rootMargin:'50% 0px'}).observe(app);
 
 // 예시 하루
@@ -99,14 +113,21 @@ $$('.page h2,.page h3,.closing h2').forEach(h=>{h.innerHTML=h.innerHTML.split(/<
 $$('.steps li,.tabs button,.devices img').forEach(e=>e.style.setProperty('--k',[...e.parentNode.children].indexOf(e)));
 const bar=document.createElement('div');bar.id='bar';B.append(bar);
 const scenes=$$('.sec,.closing').map((s,n)=>{const art=$('.art',s),pic=document.createElement('i'),cv=document.createElement('canvas');pic.className='pic';art.append(pic,cv);
-  return{s,n,cv,g:cv.getContext('2d'),live:false,dots:Array.from({length:innerWidth<761?14:30},()=>({x:Math.random(),y:Math.random(),r:Math.random(),v:.3+Math.random()}))}});
-const size=o=>{const w=o.cv.clientWidth,h=o.cv.clientHeight,f=[...o.s.querySelectorAll('.show,.ring,.devices')].find(e=>e.offsetWidth);if(o.cv.width!==w||o.cv.height!==h){o.cv.width=w;o.cv.height=h}
+  return{s,n,cv,kind:s.dataset.kind||'orbit',g:cv.getContext('2d'),live:false,dots:Array.from({length:innerWidth<761?14:30},()=>({x:Math.random(),y:Math.random(),r:Math.random(),v:.3+Math.random()}))}});
+const size=o=>{const w=o.cv.clientWidth,h=o.cv.clientHeight,f=[...o.s.querySelectorAll('.show,.ring,.devices,.window')].find(e=>e.offsetWidth);if(o.cv.width!==w||o.cv.height!==h){o.cv.width=w;o.cv.height=h}
   if(f){const a=o.cv.getBoundingClientRect(),b=f.getBoundingClientRect(),k=a.width/(w||1);o.f=[(b.left+b.width/2-a.left)/k,(b.top+b.height/2-a.top)/k,Math.max(b.width*.62,Math.min(w*.3,340)),b.height*(b.height>b.width?.4:.52)]}else o.f=[w/2,h*.88,w*.62,h*.045];o.flat=!f||f.matches('.devices');if(f&&o.flat){o.f[1]+=o.f[3]*.55;o.f[3]*=.7}};
 function draw(o,t){const{g,cv,f:[cx,cy,rx,ry]}=o,w=cv.width,h=cv.height;g.clearRect(0,0,w,h);g.globalCompositeOperation=lav?'source-over':'lighter';g.lineCap='butt';
   o.dots.forEach((d,k)=>{if(o.flat&&Math.abs(d.x-.5)<.3)return;if(dark){g.fillStyle=`rgba(${HUE[k%3]},${.15+.75*Math.abs(Math.sin(t*d.v+k))})`;g.beginPath();g.arc(d.x*w,((d.y*h-t*6*d.v)%h+h)%h,.7+d.r*1.5,0,7);g.fill()}
     else{const r=3+d.r*d.r*17,y=h+30-((d.y*h+t*26*d.v)%(h+60)),x=d.x*w+Math.sin(t*d.v+k)*16;g.strokeStyle=`rgba(${HUE[k%3]},.5)`;g.fillStyle=`rgba(${lav?'255,255,255':HUE[k%3]},.13)`;g.lineWidth=1.2;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.8)';g.beginPath();g.arc(x-r*.35,y-r*.35,r*.16,0,7);g.fill()}});
-  // 궤도를 도는 빛줄기
-  for(let c=0;c<3;c++){const tilt=(-.5+c*.52+o.n*.35)*(o.flat?.05:1),A=rx*(1+c*.13),E=ry*(.62+c*.2),dir=c%2?-1:1,a0=dir*t*(.75+c*.18)+c*2.1+o.n,co=Math.cos(tilt),si=Math.sin(tilt),at=a=>[cx+A*Math.cos(a)*co-E*Math.sin(a)*si,cy+A*Math.cos(a)*si+E*Math.sin(a)*co],N=44;
+  const dot=(x,y,r,c,al)=>{const gl=g.createRadialGradient(x,y,0,x,y,r);gl.addColorStop(0,`rgba(255,255,255,${al})`);gl.addColorStop(.3,`rgba(${HUE[c]},${al*.7})`);gl.addColorStop(1,`rgba(${HUE[c]},0)`);g.fillStyle=gl;g.fillRect(x-r,y-r,r*2,r*2)};
+  // 붙여넣기: 여러 줄이 휴대폰 안으로 흘러 들어간다
+  if(o.kind==='flow')for(let c=0;c<9;c++){const T=((t*.34+c/9)%1),y0=cy+(c-4)*ry*.42,at=z=>{z=clamp(z);const e=z*z*(3-2*z);return[cx-rx*2.1+rx*2.1*z,y0+(cy-y0)*e+Math.sin(z*5+c)*14*(1-z)]};
+    for(let j=0;j<26;j++){const z=T*1.25-j*.011;if(z<=0||z>=1)continue;const al=(1-j/26)*Math.min(1,z*5)*Math.min(1,(1-z)*6);for(const[wd,k]of[[9,.12],[2.4,.85]]){g.strokeStyle=`rgba(${HUE[c%3]},${al*k})`;g.lineWidth=wd;g.beginPath();g.moveTo(...at(z));g.lineTo(...at(z-.012));g.stroke()}}
+    if(T*1.25<1)dot(...at(T*1.25),16,c%3,Math.min(1,(1-T*1.25)*6))}
+  // AI 계획: 흩어진 점이 휴대폰 양옆에 가지런히 정리된다
+  if(o.kind==='gather')for(let i=0;i<60;i++){const u=(t%7)/7,k=clamp(u<.7?(u*7-.3-i*.018)/1.3:1-(u*7-5.6-i*.008)/.9),e=k<.5?4*k*k*k:1-(-2*k+2)**3/2,sd=i%2?1:-1,row=Math.floor(i/2)%10,col=Math.floor(i/20),X=cx+sd*(rx*.92+col*26),Y=cy+(row-4.5)*ry*.2,a=i*2.4,R2=rx*(.9+((i*37)%50)/60),sx=cx+R2*1.25*Math.cos(a+t*.12),sy=cy+R2*Math.sin(a+t*.12);dot(sx+(X-sx)*e,sy+(Y-sy)*e,8+5*e,(col+(i%2))%3,.55+.4*e)}
+  // 시간표·도넛: 시곗바늘처럼 둘레를 도는 빛줄기
+  if(o.kind==='orbit')for(let c=0;c<3;c++){const tilt=(-.5+c*.52+o.n*.35)*(o.flat?.05:1),A=rx*(1+c*.13),E=ry*(.62+c*.2),dir=c%2?-1:1,a0=dir*t*(.75+c*.18)+c*2.1+o.n,co=Math.cos(tilt),si=Math.sin(tilt),at=a=>[cx+A*Math.cos(a)*co-E*Math.sin(a)*si,cy+A*Math.cos(a)*si+E*Math.sin(a)*co],N=44;
     let p=at(a0);for(let j=1;j<=N;j++){const q=at(a0-dir*j*.045),z=1-j/N;for(const[wd,al]of[[15,.09],[5,.24],[2,.85]]){g.strokeStyle=`rgba(${HUE[c]},${al*z*z})`;g.lineWidth=wd*(.35+.65*z);g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke()}p=q}
     const[x,y]=at(a0),gl=g.createRadialGradient(x,y,0,x,y,20);gl.addColorStop(0,lav?`rgba(${HUE[c]},.95)`:'rgba(255,255,255,1)');gl.addColorStop(.25,`rgba(${HUE[c]},.6)`);gl.addColorStop(1,`rgba(${HUE[c]},0)`);g.fillStyle=gl;g.fillRect(x-20,y-20,40,40)}
   if(dark){const T=(t+o.n*1.3)%3.6,z=T/1.1;if(z<1){const x=w*(1.05-z*.8),y=h*(.06+z*.42),L=170*Math.sin(z*Math.PI),gr=g.createLinearGradient(x,y,x+L,y-L*.5);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(1,'rgba(120,180,255,0)');g.strokeStyle=gr;g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+L,y-L*.5);g.stroke()}}}

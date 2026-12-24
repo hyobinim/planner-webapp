@@ -82,3 +82,19 @@ body[class] .closing{position:relative;isolation:isolate;background:none!importa
 .art5{-webkit-mask-image:linear-gradient(transparent 26%,#000 46%,#000 85%,transparent);mask-image:linear-gradient(transparent 26%,#000 46%,#000 85%,transparent)}
 @media(min-width:761px) and (max-aspect-ratio:1/1){.sec{min-height:min(100vh,880px)}}
 #burst{position:absolute;left:0;top:0;width:100%;z-index:4;pointer-events:none}#burst[hidden]{display:none}
+
+/* 시연이 끝나면 휴대폰이 실제 크기로 커지고, 그대로 눌러 쓴다 */
+.show .phone{transition:width .9s cubic-bezier(.16,1,.3,1)}.show .screen{transition:aspect-ratio .9s cubic-bezier(.16,1,.3,1)}
+.screen img{object-position:top}.screen .app{height:845px;opacity:0;pointer-events:none;transition:opacity .6s}.is-live .screen .app{opacity:1}.screen .open{display:none}
+.is-live .show .phone{animation:none!important;transform:none!important}.is-live .show:after{opacity:.35}
+.steps .try-it button:after{content:'';position:absolute;left:0;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:50%;box-shadow:0 0 0 0 var(--glow)}.fx:not(.no-motion) .steps .try-it.on button:after{animation:call 1.8s ease-out infinite}@keyframes call{to{box-shadow:0 0 0 16px transparent}}
+@media(min-width:761px){.is-live .screen .app{pointer-events:auto;height:700px}.is-live .show .phone{width:min(412px,100%,calc((100vh - 104px)*.557))}.is-live .show .screen{aspect-ratio:390/700}}
+@media(max-width:760px){.is-live .screen .open{position:absolute;inset:0;z-index:2;display:grid;align-items:end;padding:0 8px 26%;border:0;background:linear-gradient(transparent 45%,#05060f99);cursor:pointer}.open span{display:grid;place-items:center;min-height:46px;padding:8px 10px;border-radius:16px;background:var(--on);color:var(--onink);font:600 14.5px/1.3 Pretendard;box-shadow:0 8px 24px #0006}}
+/* 직접 체험: 큰 화면 */
+#try .seg{justify-content:center;flex-wrap:wrap}.window{position:relative;overflow:hidden;width:min(1040px,100%);height:clamp(520px,calc(100vh - 150px),860px);margin:30px auto 0;border-radius:26px;border:7px solid #0b0d14;background:#fdfdfc;box-shadow:0 0 0 2px #8f92b5,0 34px 80px #0007,0 0 46px color-mix(in srgb,var(--glow) 40%,transparent)}.window iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+.fx:not(.no-motion) .sec:not(.go) .window{opacity:0}.go .window{animation:open 1.2s cubic-bezier(.16,1,.3,1) .1s backwards}@keyframes open{from{transform:perspective(1400px) translateY(120px) rotateX(28deg) scale(.8);opacity:0}}.no-motion .window{animation:none!important}
+@media(max-width:760px){#try h2{font-size:28px}.window{height:min(72svh,640px);border-width:4px;border-radius:24px;margin-top:22px}#try .seg{flex-wrap:nowrap}#try .seg button{flex:1 1 auto;padding:0 8px;font-size:15px}}
+#full{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#fdfdfc}#full[open]{display:flex;flex-direction:column;animation:up .5s cubic-bezier(.16,1,.3,1)}#full::backdrop{background:#000a}
+#full .top{flex:none;display:flex;justify-content:space-between;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 16px 6px;background:var(--floor);color:var(--t)}#full .top button{min-height:44px;padding:0 20px;border:0;border-radius:99px;background:var(--on);color:var(--onink);font:600 15px Pretendard;cursor:pointer}#full .fill{flex:1;position:relative}#full iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+@media(min-width:761px){#features .is-live .show .phone{width:min(400px,100%,calc((100vh - 170px)*.557))}}
+@media(min-width:761px) and (max-aspect-ratio:1/1){#features .art{-webkit-mask:linear-gradient(transparent 26%,#000 40%,#000 85%,transparent),linear-gradient(90deg,#0004 36%,#000 54%);-webkit-mask-composite:source-in;mask:linear-gradient(transparent 26%,#000 40%,#000 85%,transparent),linear-gradient(90deg,#0004 36%,#000 54%);mask-composite:intersect}}
