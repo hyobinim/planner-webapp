@@ -1,6 +1,18 @@
-# PLANNER — 변경 이력
+# daycirclet — 변경 이력
 
 버전 번호를 임의로 부여하지 않고 실제 날짜와 기능 단위의 변경을 기록한다. 구현과 기획, 테스트 결과를 구분한다.
+
+## 2026-12-24 — 최종 승인본 · Google 로그인 및 사용법 사이트
+
+- 브랜드명 daycirclet 및 앱 아이콘, 실제 웹앱의 시각적 개선을 반영.
+- Google 로그인·계정별 자동 동기화, 로그아웃·다른 계정 이용 흐름, 로그인 없는 예시/빈 플래너와 별도 저장 공간 도입.
+- 자동 스케줄러 제거, 일정 추가 및 생활 정보의 표시·정렬 개선.
+- 최종 소개 사이트 `site/`: 라벤더·코발트 블루·미드나잇, 실제 앱 자료를 사용한 시연, 시연 뒤 직접 체험, 큰 체험 화면. 플래너 하단 사용법 링크로 연결.
+- 사용자가 선택한 `daycirclet-site(1).zip` 최종 수정본을 반영. 독립 테마 ZIP 3개와 통합 ZIP은 Notion에 보관.
+- 46개 자동 테스트 통과 및 개발용 공개 소개 페이지 라벤더의 체험 앱 로딩 확인. 정식 출시 전 추가 실기기·계정 검증은 [동기화 문서](docs/DAYCIRCLET_SYNC.md) 참조.
+- 기본 브랜치 main에 승인된 develop 최종 상태를 fast-forward로 반영. 이전 커밋과 기존 데이터는 유지.
+
+[웹앱](https://daycirclet-sync-dev.hyobinim18.workers.dev/) · [사용법](https://daycirclet-sync-dev.hyobinim18.workers.dev/guide/)
 
 ## 2026-12-23 — Soft Glass · 실행 지원 · 배포 준비
 

@@ -1,4 +1,4 @@
-# PLANNER — AI-Native Personal Scheduling Web App
+# daycirclet — AI-Native Personal Scheduling Web App
 
 **기존 메모장 계획 습관을 바꾸지 않고, 계획을 실제 행동으로 연결하는 24시간 원형 플래너**
 
@@ -6,7 +6,9 @@
 
 ![12월 22일 앱 화면 — 가상 일정](assets/final-home.png)
 
-> **2026.12.23 최신 소스:** [index.html](index.html) · [변경 이력](CHANGELOG.md) · [배포 가이드](docs/DEPLOYMENT.md). 아래 기능별 이미지는 각 시점의 실제 화면이며, 최신 알림 이미지는 별도로 표시한 디자인 시안이다.
+> **2026.12.24 최종 승인본** · [웹앱 실행](https://daycirclet-sync-dev.hyobinim18.workers.dev/) · [사용법 및 직접 체험](https://daycirclet-sync-dev.hyobinim18.workers.dev/guide/) · [변경 이력](CHANGELOG.md) · [배포 가이드](docs/DEPLOYMENT.md)
+>
+> 아래 기능별 이미지는 각 개발 시점의 실제 화면이며, 알림 디자인 시안은 별도로 표시한다.
 
 ## 프로젝트를 만든 이유
 중학교 3학년부터 고등학교 3학년까지 매일 텐미닛 플래너를 사용했고, 이후에도 메모장에 하루 계획을 작성하는 습관을 유지했다. 그러나 계획을 적는 것만으로는 실행으로 이어지지 않는 경우가 많았다. 기존 방식 그대로 시간을 입력하고, 하루를 원형으로 시각화하며, 알림과 할 일을 연결하는 앱을 직접 구상했다.
@@ -14,10 +16,11 @@
 Gemini를 활용해 초기 구현을 진행하고 ChatGPT와 후속 개선을 진행했다. 구현 코드는 AI의 도움을 받았으며 서비스의 요구사항, 의사결정, 실제 사용과 개선 방향을 직접 주도했다.
 
 ## 실행하기
-- 이 저장소의 `index.html`을 다운로드한 후 Chrome 또는 Safari 등 일반 브라우저에서 연다.
-- 초기 일정은 비어 있다. [가상 예시 입력](examples/sample-plan.txt)을 복사해 여러 줄 일정 입력에 붙여넣어 볼 수 있다.
-- 서버나 계정은 필요하지 않다. 일정은 브라우저의 localStorage에 저장되므로 JSON 백업을 권장한다. 모바일 앱 내 파일 미리보기에서는 JavaScript 실행이 제한될 수 있다.
-- 공개 서비스 출시와 기기 간 동기화는 아직 제공하지 않는다.
+- [daycirclet 웹앱](https://daycirclet-sync-dev.hyobinim18.workers.dev/)에서 Google 계정으로 시작한다. 로그인하면 계정별 자동 동기화가 활성화된다.
+- 로그인 없이 [예시 일정](https://daycirclet-sync-dev.hyobinim18.workers.dev/demo/)과 [빈 플래너](https://daycirclet-sync-dev.hyobinim18.workers.dev/blank/)를 체험할 수 있다. 데이터는 실제 로그인 계정과 분리된다.
+- [사용법 사이트](https://daycirclet-sync-dev.hyobinim18.workers.dev/guide/)는 라벤더·코발트 블루·미드나잇 세 테마에서 기능 시연 및 직접 체험을 제공한다. 실제 플래너 하단의 사용법 링크에서도 접근 가능하다.
+- 로컬 전용 `index.html`도 보관한다. [가상 예시 입력](examples/sample-plan.txt)을 붙여넣어 사용할 수 있으며, 이 실행 방식은 서버 동기화 대신 브라우저 localStorage를 사용한다. 
+- Google OAuth는 테스트 사용자 구성 단계이며 정식 공개 가입과 모바일 앱 스토어 출시는 별도 검토가 필요하다.
 
 ## 주요 기능
 
@@ -26,12 +29,13 @@ Gemini를 활용해 초기 구현을 진행하고 ChatGPT와 후속 개선을 �
 | 24시간 도넛, 리스트, 달력 | 하루 전체 시간 배분과 세부 일정 탐색 |
 | 여러 줄 입력, 오전/오후 및 자정 파싱 | 기존 메모 입력 습관 유지 |
 | 사용자 정의 카테고리 및 기기 내 분류 학습 | 개인화된 일정 분류, 불확실한 경우 사용자 확인 |
-| 템플릿, 반복 일정, 자동 루틴 | 준비·이동·수업 등 반복 입력 단축 |
+| 템플릿, 반복 일정 | 준비·이동·수업 등 반복 입력 단축 |
 | AI/직접 작성 계획 가져오기 | 날짜·과제·시간·태그 구조화, 묶음/분리 및 미리보기 |
 | 오늘의 할 일 | Enter 추가, 진행·완료·미루기, 예상 및 잔여 시간 |
 | 연결 계획 편집 | 도넛/리스트 선택 자동 연동, 과제 추가·수정·선택 삭제, 중앙 체크리스트 표시 설정 |
 | 생활 분석, 브리핑, 알림 | 기록 일정 분석 및 실행 지원 |
 | 착장·식단·메모, JSON 백업 | 일상 맥락 관리 및 데이터 보존 |
+| Google 로그인 및 계정별 자동 동기화 | 같은 계정으로 여러 기기에서 일정에 접근 |
 
 ## 핵심 개선 사례
 
@@ -39,7 +43,7 @@ Gemini를 활용해 초기 구현을 진행하고 ChatGPT와 후속 개선을 �
 
 - **비정형 데이터 구조화**: 12시간 표기, 시간대 추론, 자정 경계, 카테고리 분류, 충돌 검토를 통해 자연스러운 메모를 일정 데이터로 변환.
 - **실행 중심 UX**: 종이 플래너의 미완료·진행·완료·미루기 습관을 디지털로 연결하고, 도넛의 상세 과제를 체크할 수 있도록 설계.
-- **입력 자동화**: 템플릿, 반복 일정, 자동 스케줄러와 선택된 시간 블록에 외부 AI/직접 작성 계획 가져오기 제공.
+- **입력 자동화**: 템플릿, 반복 일정과 선택된 시간 블록에 외부 AI/직접 작성 계획 가져오기 제공.
 - **반복적 개선**: 실제 사용 시 발견한 불편과 오류를 요구사항으로 정의하고 검증. 초기 ZIP의 HTML 71개 중 고유 파일 70개, 대화 PDF 58페이지를 바탕으로 대표 발전 단계를 정리했다. 파일 수를 독립 수정 횟수로 간주하지 않는다.
 
 ### 최신 개선: 도넛에서 계획 편집까지
@@ -61,7 +65,7 @@ Gemini를 활용해 초기 구현을 진행하고 ChatGPT와 후속 개선을 �
 
 ## 기술 구조
 
-HTML · CSS/Tailwind CSS · JavaScript · SVG · Chart.js · localStorage · JSON
+HTML · CSS/Tailwind CSS · JavaScript · SVG · Chart.js · localStorage · JSON · Cloudflare Workers · Supabase Auth/PostgreSQL · Google OAuth
 
 비정형 입력 → 시간·텍스트·카테고리 규칙 → 미리보기 및 사용자 확인 → 일정/과제 데이터 저장 → 도넛·리스트·달력·통계 렌더링
 
@@ -72,10 +76,10 @@ HTML · CSS/Tailwind CSS · JavaScript · SVG · Chart.js · localStorage · JSO
 - 향후 공식 캘린더·Google Calendar의 중요 일정만 **단방향 가져오기**, 미리알림의 과제는 **양방향 연동**하는 제품 방향을 구상한다. 수면·이동·준비 같은 세부 일정이 외부 캘린더를 복잡하게 만들지 않도록 의도한 기획이다. 아직 구현되지 않았다.
 
 ## 개발 및 배포 브랜치
-- `main`: 승인된 배포 기준 코드. Cloudflare 연결 시 production branch로 선택.
-- `develop`: 새 기능과 수정의 검토용. 검증 후 Pull Request로 `main`에 반영한다.
-- [배포 가이드](docs/DEPLOYMENT.md) · [변경 이력](CHANGELOG.md)
-- GitHub 브랜치와 배포 설정은 준비되었으며 Cloudflare 실제 서비스 배포 및 외부 사용자 테스트는 아직 진행 중인 다음 단계이다.
+- `main`: 최종 승인된 코드 및 소개 사이트를 보관하는 기본 브랜치.
+- `develop`: 현재 Cloudflare 개발용 서비스에 연결된 브랜치. 2026-12-24 최종 승인본을 main과 동기화했으며, 앞으로는 미리보기 검토 및 사용자 승인 후 반영한다.
+- [배포 가이드](docs/DEPLOYMENT.md) · [변경 이력](CHANGELOG.md) · [동기화 구조](docs/DAYCIRCLET_SYNC.md) · [사용법 사이트 소스](site/) 및 [구성 문서](docs/DAYCIRCLET_GUIDE.md).
+- 개발용 서비스와 소개 사이트의 공개 화면은 확인했다. 사용자는 Google 로그인과 기기 간 동기화 성공을 보고했으며, 정식 출시 전 전체 계정·충돌·오프라인·알림 시나리오의 추가 검증은 구분한다.
 
 ## 자세히 보기
 - [프로젝트 상세 기록 — 기능별 Before/After, 개발 동기, 기획·AI 협업·일지·검증 및 회고](docs/PROJECT_STORY.md)
