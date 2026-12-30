@@ -1,3 +1,4 @@
+export {ReminderClock} from './reminders.mjs';
 import {validateSnapshot} from '../sync/model.mjs';
 const MAX=800000, enc=new TextEncoder(), dec=new TextDecoder();
 const b64=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -19,7 +20,7 @@ export function makePublicHandler(requestAuth=fetch){
     const url=new URL(req.url), path=url.pathname, cookies=parse(req);
     const base=env.SUPABASE_URL?.replace(/\/$/,'');
     const originOK=req.headers.get('origin')===url.origin;
-    const call=(p,{token,method='GET',body,prefer}={})=>requestAuth(base+p,{method,redirect:'error',headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,accept:'application/json',...(token?{authorization:'Bearer '+token}:{}),...(body?{'content-type':'application/json'}:{}),...(prefer?{prefer}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    const call=(p,{token,method='GET',body,prefer}={})=>requestAuth(base+p,{method,redirect:path==='/api/reminders'?'manual':'error',headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,accept:'application/json',...(token?{authorization:'Bearer '+token}:{}),...(body?{'content-type':'application/json'}:{}),...(prefer?{prefer}:{})},...(body?{body:JSON.stringify(body)}:{})});
     const tokenExchange=async (type,body)=>{
       const res=await call('/auth/v1/token?grant_type='+type,{method:'POST',body});
       if(res.status===400||res.status===401||res.status===403)throw new AuthError();
@@ -54,6 +55,26 @@ export function makePublicHandler(requestAuth=fetch){
     };
     let s;
     try{
+      if(path==='/app/sw.js'&&req.method==='GET')return env.ASSETS.fetch(req);
+      if(path==='/api/reminders'){
+        if(!originOK||req.method!=='POST'||req.headers.get('content-type')!=='application/json')return json({},403);
+        if(!req.body||Number(req.headers.get('content-length'))>110000)return json({},413);
+        const stream=req.body.getReader(),decoder=new TextDecoder();
+        let size=0,raw='';
+        while(true){
+          const {done,value}=await stream.read();
+          if(done)break;
+          size+=value.byteLength;
+          if(size>110000){await stream.cancel();return json({},413)}
+          raw+=decoder.decode(value,{stream:true});
+        }
+        s=await session();
+        const input=JSON.parse(raw+decoder.decode());
+        if(input.account!==s.account||!/^[a-f0-9-]{36}$/.test(input.device))return json({},403,s.refreshed);
+        const clock=env.REMINDERS.get(env.REMINDERS.idFromName(s.account+':'+input.device));
+        const result=await clock.fetch(new Request(url.origin+'/clock',{method:'POST',body:JSON.stringify(input)}));
+        return json(result.ok?await result.json():{},result.status,s.refreshed);
+      }
       // Public guide is a static subtree only. Do not resolve an account or query Supabase.
       if(path==='/guide')return ['GET','HEAD'].includes(req.method)?redirect('/guide/'):response('Method not allowed',405);
       if(path.startsWith('/guide/')&&path.split('/').every(part=>/^[A-Za-z0-9_.-]*$/.test(part)&&part!=='.'&&part!=='..')){
